@@ -7,6 +7,7 @@ export {
   MeshMatcapMaterial,
   MeshBasicMaterial,
   DirectionalLight,
+  PointLight,
   HemisphereLight,
   WebGLRenderer,
   Group,

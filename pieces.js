@@ -1,4 +1,4 @@
-import * as T from "./vendor/three.js?v=3";
+import * as T from "./vendor/three.js?v=4";
 import { colors } from "./rules.js?v=3";
 
 // A studio reflection map gives the miniatures a consistent polished finish

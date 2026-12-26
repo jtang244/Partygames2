@@ -1,4 +1,8 @@
 const paths = {
+  sword: "M6 15L17 4l4-1-1 5L9 18m-6-5 8 8M7 17l-4 4",
+  bag: "M4 19V10a8 8 0 0 1 16 0v9q0 2-2 2H6q-2 0-2-2M8 21v-7h8v7M9 8h6",
+  potion: "M9 3h6M10 3v5l-6 9q-2 4 3 4h10q5 0 3-4l-6-9V3M8 13h8",
+
   board: "M3 3h18v18H3zM3 9h18M9 3v18m6-18v18M3 15h18",
   focus: "M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0",
   dice: "M6 3h12q3 0 3 3v12q0 3-3 3H6q-3 0-3-3V6q0-3 3-3M8 8h.3m7.7 0h.3M12 12h.3M8 16h.3m7.7 0h.3",
@@ -47,10 +51,29 @@ export function sky() {
  <svg class="balloon" viewBox="0 0 60 85"><path fill="#d48845" d="M23 69h14l-2 10H25Z"/><path fill="#ff5653" d="M24 65C-44 -19 104 -19 36 65Z"/><path fill="#fff3da" d="M26 65C-12 -18 72 -18 34 65Z"/><path fill="#ffae16" d="M29 65Q14 -32 31 65Z"/></svg></div>`;
 }
 export function home() {
-  return `<div class="library"><section class="hero">${sky()}<div class="feature">${icon("star")}Property trading</div>
- <h1 class="logo">City <span>Tycoon</span></h1><img src="art/island.webp?v=3" alt="Miniature city board with skyscrapers, dice and gold pieces">
- <p class="tag">Buy blocks. Build towers. Own the city.</p>
- <div class="specs">${icon("people")}2–6 players<i></i>${icon("time")}20–40 min</div>
- <div class="row"><button class="btn primary" data-a="play">${icon("play")}Play now</button><button class="btn" data-a="help">${icon("help")}How to play</button></div></section>
- </div>`;
+  const card = (key, name, art, genre, tag) => `<section class="boxArt ${key}">
+ ${key === "city" ? sky() : '<div class="dust" aria-hidden="true"></div>'}
+ <h1 class="logo">${name}</h1>
+ <div class="specs">${icon("people")}2–6 players<i></i>${genre}</div>
+ <img src="art/${art}" alt="">
+ <p class="tag">${tag}</p>
+ <div class="row"><button class="btn primary" data-a="play${key === "city" ? "" : ":loot"}">${icon("play")}Play now</button><button class="btn" data-a="help${key === "city" ? "" : ":loot"}">${icon("help")}How to play</button></div></section>`;
+  return (
+    '<div class="shelf">' +
+    card(
+      "city",
+      "City <span>Tycoon</span>",
+      "island.webp?v=3",
+      "Property trading",
+      "Buy blocks. Build towers. Own the city.",
+    ) +
+    card(
+      "loot",
+      "<span>Loot</span>bound",
+      "loot.webp",
+      "Dungeon adventure",
+      "Kick down doors. Battle beasts. Grab loot.",
+    ) +
+    "</div>"
+  );
 }

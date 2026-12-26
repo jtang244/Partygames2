@@ -1,8 +1,10 @@
+import * as loot from "./loot.js";
+import { dungeon, instructions } from "./dungeon.js";
 import { pieceNames, walkTime, throwTime } from "./motion.js?v=3";
-import { home, sky, icon } from "./home.js?v=3";
+import { home, sky, icon } from "./home.js?v=4";
 import {
   start,
-  move,
+  move as cityMove,
   bot,
   price,
   fee,
@@ -11,7 +13,7 @@ import {
   total,
   rent,
   full,
-  actor,
+  actor as cityActor,
   colors,
   range,
   alive,
@@ -19,6 +21,13 @@ import {
   district,
   group,
 } from "./rules.js?v=3";
+let selected = "city",
+  quest;
+const isLoot = () => (room?.game ?? selected) === "loot";
+const actor = (s) => (s.kind === "loot" ? loot.actor(s) : cityActor(s));
+const move = (s, a) => (s.kind === "loot" ? loot.move(s, a) : cityMove(s, a));
+const gameTitle = () => (isLoot() ? "Lootbound" : "City Tycoon");
+const pieceImage = (k) => (isLoot() ? "hero" + k : "piece" + k);
 const $ = (q) => document.querySelector(q),
   main = $("main"),
   dialog = $("dialog");
@@ -77,14 +86,14 @@ function bar() {
   if (room?.s) {
     main.insertAdjacentHTML(
       "beforebegin",
-      `<header class="playing"><div class="bar"><button class="back" data-a="leave" aria-label="Leave game">${icon("back")}</button><span class="roundNum">Round ${room.s.round} <small>/ ${room.s.max}</small></span><div class="row"><button aria-label="Toggle sound" data-a="sound">${icon(sound ? "sound" : "mute")}</button><button aria-label="Rules" data-a="help">${icon("help")}</button></div></div></header>`,
+      `<header class="playing"><div class="bar"><button class="back" data-a="leave" aria-label="Leave game">${icon("back")}</button><span class="roundNum">${isLoot() ? `Lootbound <small>Round ${room.s.round}</small>` : `Round ${room.s.round} <small>/ ${room.s.max}</small>`}</span><div class="row"><button aria-label="Toggle sound" data-a="sound">${icon(sound ? "sound" : "mute")}</button><button aria-label="Rules" data-a="help">${icon("help")}</button></div></div></header>`,
     );
     return;
   }
 
   main.insertAdjacentHTML(
     "beforebegin",
-    `<header><div class="bar"><button class="brand" data-a="${room ? "leave" : "home"}">${room ? icon("back") + "City Tycoon" : '<img src="die.svg" alt="">Boardly'}</button>
+    `<header><div class="bar"><button class="brand" data-a="${room ? "leave" : "home"}">${room ? icon("back") + gameTitle() : '<img src="die.svg" alt="">Boardly'}</button>
  <div class="row"><button aria-label="Toggle sound" data-a="sound" class="round">${icon(sound ? "sound" : "mute")}</button>${room ? btn("help", icon("help") + " Rules", "help") : btn("join", icon("join") + " Join room", "help")}</div></div></header>`,
   );
 }
@@ -94,11 +103,16 @@ function library() {
 }
 function play() {
   pop(
-    "City Tycoon",
-    `<p class="muted">2–6 players · Property trading</p>${nameField()}${btn("host", icon("plus") + "Host a room", "btn primary")}${btn("join", icon("join") + "Join a room")}${btn("local", icon("people") + "Play locally or vs computer", "light")}`,
+    gameTitle(),
+    `<p class="muted">2–6 players · ${isLoot() ? "Dungeon adventure" : "Property trading"}</p>${nameField()}${btn("host", icon("plus") + "Host a room", "btn primary")}${btn("join", icon("join") + "Join a room")}${btn("local", icon("people") + "Play locally or vs computer", "light")}`,
   );
 }
 function help() {
+  if (isLoot())
+    return pop(
+      "How to play",
+      instructions + btn("close", "Got it", "btn blue"),
+    );
   pop(
     "How to play",
     `<h3>City Tycoon</h3><p>Start with $750. Finish with the most cash and property value, or be the last player standing.</p>
@@ -131,6 +145,8 @@ function disconnect() {
   secrets = [];
 }
 function leave() {
+  quest?.dispose();
+  quest = null;
   disconnect();
   clearTimeout(botTimer);
   clearTimeout(arrivalTimer);
@@ -164,7 +180,7 @@ function fail(msg) {
   }
   pop(
     "Room unavailable",
-    `<p>${esc(msg)}</p>${btn("play", "Back to game options")}`,
+    `<p>${esc(msg)}</p>${btn(isLoot() ? "play:loot" : "play", "Back to game options")}`,
   );
 }
 function network(code, name) {
@@ -225,7 +241,7 @@ function network(code, name) {
       if (room) return;
       clearTimeout(connecting);
       me = 0;
-      room = { code, players: [player(name)], max: 12 };
+      room = { game: selected, code, players: [player(name)], max: 12 };
       dialog.close();
       paint();
       return;
@@ -344,29 +360,31 @@ function changePiece(seat, id) {
   publish();
 }
 function piecePicker(i) {
-  const choices = pieceNames
+  const choices = (isLoot() ? loot.heroes : pieceNames)
     .map((name, k) => {
       const current = room.players[i].piece === k;
       const taken = room.players.find((p) => p.piece === k);
       return btn(
         "pick:" + i + ":" + k,
-        `<img src="art/piece${k}.webp" alt="">${name}`,
+        `<img src="art/${pieceImage(k)}.webp" alt="">${name}`,
         "pieceOption" + (current ? " chosen" : ""),
         !!(room.code && taken && !taken.bot && !current),
       );
     })
     .join("");
   pop(
-    "Choose a piece",
+    isLoot() ? "Choose a hero" : "Choose a piece",
     person(i) +
       '<div class="pieces">' +
       choices +
-      "</div><small>Each player has a different gold piece. The base matches your player color.</small>",
+      (isLoot()
+        ? "</div><small>All heroes start with equal power. Find new gear as you play.</small>"
+        : "</div><small>Each player has a different gold piece. The base matches your player color.</small>"),
   );
 }
 function seatPiece(i) {
   const k = room.players[i].piece;
-  const content = `<img src="art/piece${k}.webp" alt="">${pieceNames[k]}`;
+  const content = `<img src="art/${pieceImage(k)}.webp" alt="">${isLoot() ? loot.heroes[k] : pieceNames[k]}`;
   return !room.code || me === i || (!me && room.players[i].bot)
     ? btn("choose:" + i, content, "pieceChoice")
     : '<div class="pieceChoice assigned">' + content + "</div>";
@@ -381,7 +399,7 @@ function lobby() {
  <div class="between"><h3>Players · ${players.length}/6</h3>${me ? "" : btn("addbot", "+ Computer", "link", players.length === 6)}</div>
  ${players.map((u, i) => `<div class="between">${person(i)}<div class="row">${seatPiece(i)}${!me && i ? btn("remove:" + i, icon("close"), "close") : ""}</div></div>`).join("")}
  ${code || players.length >= 6 ? "" : btn("add", "+ Add player", "light")}
- ${me ? `<p>Waiting for host · ${max} rounds</p>` : `<label>Game length<select id="rounds">${[6, 12, 24].map((n, i) => `<option value="${n}" ${max === n ? "selected" : ""}>${["Quick", "Standard", "Extended"][i]} · ${n} rounds</option>`).join("")}</select></label>${btn("start", "Start game", "btn primary", players.length < 2)}`}
+ ${isLoot() ? `<p class="muted">First to level 7 wins.</p>${me ? "Waiting for host" : btn("start", "Enter dungeon", "btn primary", players.length < 2)}` : me ? `<p>Waiting for host · ${max} rounds</p>` : `<label>Game length<select id="rounds">${[6, 12, 24].map((n, i) => `<option value="${n}" ${max === n ? "selected" : ""}>${["Quick", "Standard", "Extended"][i]} · ${n} rounds</option>`).join("")}</select></label>${btn("start", "Start game", "btn primary", players.length < 2)}`}
  </div></div>`;
 }
 function act(a) {
@@ -423,7 +441,7 @@ function stage() {
  </div>`;
   scrollTo(0, 0);
   const stageRoot = $("#board");
-  Promise.all([import("./board.js?v=3"), import("./dice.js?v=3")]).then(
+  Promise.all([import("./board.js?v=4"), import("./dice.js?v=4")]).then(
     ([{ board }, { dice }]) => {
       if (stageRoot !== $("#board")) return;
       view = board(
@@ -449,6 +467,14 @@ function paint() {
   clearTimeout(botTimer);
   if (!room.s) {
     lobby();
+    return;
+  }
+  if (isLoot()) {
+    if (!quest) {
+      dialog.close();
+      quest = dungeon({ main, btn, esc, icon, beep, canPlay, act, publish });
+    }
+    quest.paint(room, me);
     return;
   }
   const initial = !$("#board");
@@ -764,6 +790,7 @@ document.addEventListener("click", async (e) => {
       break;
     case "local":
       room = {
+        game: selected,
         players: [player(nickname()), player("Penny", true, 1)],
         max: 12,
       };
@@ -781,9 +808,11 @@ document.addEventListener("click", async (e) => {
       break;
     }
     case "play":
+      selected = arg || "city";
       play();
       break;
     case "help":
+      if (!room) selected = arg || "city";
       help();
       break;
     case "close":
@@ -852,8 +881,16 @@ document.addEventListener("click", async (e) => {
       break;
     }
     case "start":
-      room.s = start(room.players.length, room.max);
+      room.s = isLoot()
+        ? loot.start(
+            room.players.length,
+            room.players.map((u) => u.piece),
+          )
+        : start(room.players.length, room.max);
       publish();
+      break;
+    case "quest":
+      quest?.click(a.slice(6));
       break;
     case "do":
       dialog.close();

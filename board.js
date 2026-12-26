@@ -1,6 +1,6 @@
-import { collection } from "./pieces.js?v=3";
+import { collection } from "./pieces.js?v=4";
 import { walkTime } from "./motion.js?v=3";
-import * as T from "./vendor/three.js?v=3";
+import * as T from "./vendor/three.js?v=4";
 import { names, price, colors, district, group, range } from "./rules.js?v=3";
 const grid = (i) =>
   i < 8
