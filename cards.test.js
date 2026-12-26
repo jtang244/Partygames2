@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cards, blocked, cardPower, description } from "./cards.js";
+import { cards, blocked, cardPower, description, traitTypes } from "./cards.js";
 import {
   start,
   move,
@@ -45,6 +45,20 @@ function combat(s, base = 5) {
   return s;
 }
 function totalCards(s) {
+  const traits = [
+    ...s.traitDeck,
+    ...s.traitDiscard,
+    ...s.party.flatMap((h) =>
+      [...h.traits, h.role, h.race].filter((name) => traitTypes.includes(name)),
+    ),
+  ];
+  assert.deepEqual(
+    traits.sort(),
+    [...traitTypes, ...traitTypes, ...traitTypes].sort(),
+  );
+  totalTreasures(s);
+}
+function totalTreasures(s) {
   const ids = [
     ...s.deck,
     ...s.discard,
@@ -80,7 +94,7 @@ test("Sheet order, repeat counts and legal gear", () => {
     assert.equal(power(h), 1 + cardPower(h, id));
     run(s, "card:" + id, "sellcard:" + id);
     assert.equal(h.gold, cards[id].value);
-    totalCards(s);
+    totalTreasures(s);
   }
 });
 test("Both Quick gender sets reject unavailable upgrades without losing the item or hanging the CPU", () => {
@@ -101,8 +115,7 @@ test("Both Quick gender sets reject unavailable upgrades without losing the item
 test("Gender, hands, headgear, Big items, Elf helmet and Hireling exception", () => {
   const s = state([1, 3, 4, 5, 23, 24, 21, 22], []),
     h = s.party[0];
-  s.party[1].race = "Elf";
-  assert.equal(cardPower(s.party[1], 5), 3);
+  assert.equal(cardPower({ ...s.party[1], race: "Elf" }, 5), 3);
   invalid(s, "card:23");
   run(s, "card:24", "card:4", "card:23");
   invalid(s, "card:1");
@@ -113,7 +126,7 @@ test("Gender, hands, headgear, Big items, Elf helmet and Hireling exception", ()
   assert(blocked(h, [14, 21]));
   assert(blocked(h, [21, 22]));
   assert(!blocked({ ...h, race: "Dwarf" }, [21, 19]));
-  totalCards(s);
+  totalTreasures(s);
 });
 test("Curse changes equipped gender and rings may be passed in sequence", () => {
   const s = state([24], [38], [39]);
@@ -145,7 +158,7 @@ test("All instant combat boosts can strengthen either side, use once, and respec
       assert.equal(strength(s), 1 + (side === "hero" ? n : 0));
       assert.equal(target(s), 5 + (side === "foe" ? n : 0));
       invalid(s, "card:" + id + ":" + side);
-      totalCards(s);
+      totalTreasures(s);
     }
   const t = combat(state([60], []));
   t.foe.id = monsters.findIndex((m) => m[0] === "Floating Nose");
@@ -173,7 +186,7 @@ test("Escape, Glue, retry, Loaded Die, invisibility, Tuba and bonus treasure", (
     assert.equal(actor(s), 1);
     run(s, "card:46", "card:42:6");
     assert.equal(s.caught, false);
-    totalCards(s);
+    totalTreasures(s);
   }
   const t = combat(state([53], []));
   rng(0, () => run(t, "run", "card:53"));
@@ -194,7 +207,7 @@ test("Transfer awards the new fighter then returns the turn to the original seat
   assert.equal(actor(s), 0);
   run(s, "end");
   assert.equal(actor(s), 1);
-  totalCards(s);
+  totalTreasures(s);
 });
 test("Lamp, Polymorph and Friendship give treasure without a combat level", () => {
   for (const id of [43, 55, 59]) {
@@ -202,14 +215,14 @@ test("Lamp, Polymorph and Friendship give treasure without a combat level", () =
     run(s, "card:" + id);
     assert.equal(s.party[0].level, 1);
     assert.equal(s.party[0].hand.length, 1);
-    totalCards(s);
+    totalTreasures(s);
   }
 });
 test("Wand and Hoard recover exact cards including matching copies", () => {
   const s = state([31, 40, 44], []);
   run(s, "sellcard:31", "sellcard:40", "card:44:31");
   assert.deepEqual(s.party[0].hand, [31]);
-  totalCards(s);
+  totalTreasures(s);
   const t = state([44], []);
   t.deck.splice(t.deck.indexOf(62), 1);
   t.deck.push(62);
@@ -270,33 +283,67 @@ test("Expanded games preserve all 70 cards, legal loadouts and valid actions acr
     }
 });
 
-import { appearance, safePortrait, heroLabel } from "./avatar.js";
-test("Hero labels only show non-default choices", () => {
-  assert.equal(heroLabel({ race: "Human", role: "Classless" }), "");
-  assert.equal(heroLabel({ race: "Elf", role: "Classless" }), "Elf");
-  assert.equal(heroLabel({ race: "Human", role: "Thief" }), "Thief");
-  assert.equal(heroLabel({ race: "Elf", role: "Wizard" }), "Elf Wizard");
-});
-test("Only an explicit Expanded class unlocks class-specific equipment", () => {
-  const colors = [5, 4, 3, 2, 1, 0];
-  const s = start(6, colors, [], "Expanded", [{ role: "Unknown" }]);
+import { appearance, safePortrait } from "./avatar.js";
+test("Lobby options cannot grant a class or race, and only held cards are playable", () => {
+  const s = start(6, [], [], "Expanded", [{ role: "Wizard", race: "Elf" }]);
   for (const h of s.party) {
-    assert.equal(h.role, "Classless");
     assert.equal(h.race, "Human");
+    assert.equal(h.role, "Classless");
+    assert.equal(new Set(h.traits).size, 2);
     assert.equal(blocked(h, [17]), "Wizard only");
-    assert.equal(blocked(h, [19]), "");
   }
-  const choices = [{ role: "Wizard", race: "Elf" }];
-  const wizard = start(2, colors, [], "Expanded", choices).party[0];
-  assert.equal(wizard.race, "Elf");
-  assert.equal(blocked(wizard, [17]), "");
-  assert.equal(blocked(wizard, [19]), "Not for Wizard");
-  assert.equal(
-    start(2, colors, [], "Quick", choices).party[0].role,
-    "Classless",
+  const first = s.party[0].traits[0];
+  invalid(
+    s,
+    "playTrait:" + traitTypes.find((name) => !s.party[0].traits.includes(name)),
   );
+  invalid(s, "playTrait:Human");
+  invalid(s, "dropTrait:Wizard");
+  run(s, "playTrait:" + first);
+  invalid(s, "playTrait:" + first);
+  totalCards(s);
+  run(s, "dropTrait:" + first);
+  invalid(s, "dropTrait:" + first);
+  totalCards(s);
+  invalid(start(2), "playTrait:Elf");
 });
-
+test("Playing, replacing and dropping class and race cards updates legal gear", () => {
+  const s = state([17, 26, 10], []),
+    h = s.party[0];
+  h.traits = ["Elf", "Wizard", "Thief", "Dwarf"];
+  run(s, "playTrait:Elf", "playTrait:Wizard", "card:17", "card:26", "card:10");
+  assert.equal(h.role, "Wizard");
+  assert.equal(h.race, "Elf");
+  assert.equal(s.traitDiscard.length, 0);
+  run(s, "playTrait:Thief");
+  assert.equal(h.role, "Thief");
+  assert.equal(h.race, "Elf");
+  assert.deepEqual(h.equipment, [26, 10]);
+  run(s, "playTrait:Dwarf");
+  assert.equal(h.role, "Thief");
+  assert.equal(h.race, "Dwarf");
+  assert.deepEqual(h.equipment, [10]);
+  run(s, "dropTrait:Dwarf", "dropTrait:Thief");
+  assert.equal(h.race, "Human");
+  assert.equal(h.role, "Classless");
+  assert.deepEqual(s.traitDiscard, ["Wizard", "Elf", "Dwarf", "Thief"]);
+  assert.deepEqual(h.hand, [17, 26]);
+});
+test("A later door draws a card into hand, never auto-plays it, and combat locks changes", () => {
+  const s = state([], []),
+    h = s.party[0];
+  s.round = 2;
+  rng(0.25, () => run(s, "kick"));
+  assert.equal(s.phase, "cache");
+  assert.equal(h.traits.length, 3);
+  const card = h.traits[2];
+  assert.equal(h.role, "Classless");
+  assert.equal(h.race, "Human");
+  run(s, "playTrait:" + card, "hunt");
+  invalid(s, "dropTrait:" + card);
+  invalid(s, "playTrait:" + h.traits[0]);
+  totalCards(s);
+});
 test("Male and female presets are distinct and accept the same edits", () => {
   const male = appearance(null, "Male"),
     female = appearance(null, "Female");

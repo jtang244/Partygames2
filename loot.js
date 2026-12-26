@@ -1,4 +1,4 @@
-import { genders } from "./cards.js?v=6";
+import { genders } from "./cards.js?v=7";
 import {
   expanded,
   moveExpanded,
@@ -6,7 +6,7 @@ import {
   score,
   attack,
   defense,
-} from "./adventure.js?v=6";
+} from "./adventure.js?v=7";
 export const heroes = ["Red", "Blue", "Green", "Orange", "Purple", "Pink"];
 export const slots = ["Weapon", "Helm", "Armor"];
 export const gear = [
@@ -20,7 +20,7 @@ export const gear = [
   ["Phoenix helm", "Storm horns", "Astral hood"],
   ["Dragon plate", "Sun mail", "Void armor"],
 ];
-export { genders, roles, races, editions } from "./cards.js?v=6";
+export { genders, roles, races, editions } from "./cards.js?v=7";
 // Each pair has the same slot and strength. Regular gear stays universal.
 const relics = [
   ["Rift saber", "Solar axe"],
@@ -76,13 +76,7 @@ function note(s, msg) {
   s.log.length = Math.min(40, s.log.length);
   s.message = msg;
 }
-export function start(
-  n,
-  _colors = [],
-  choices = [],
-  edition = "Quick",
-  players = [],
-) {
+export function start(n, _colors = [], choices = [], edition = "Quick") {
   const state = {
     kind: "loot",
     n,
@@ -107,7 +101,7 @@ export function start(
     respond: null,
     helper: null,
   };
-  return edition === "Expanded" ? expanded(state, players) : state;
+  return edition === "Expanded" ? expanded(state) : state;
 }
 function gain(s, p, i) {
   const h = s.party[p];

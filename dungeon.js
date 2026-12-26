@@ -1,7 +1,7 @@
-import { portrait } from "./avatar.js?v=6";
-import { treasurePanel, cardActions } from "./catalog.js?v=6";
-import { plays, mayHex } from "./adventure.js?v=6";
-import { blocked, cards } from "./cards.js?v=6";
+import { portrait } from "./avatar.js?v=7";
+import { treasurePanel, cardActions } from "./catalog.js?v=7";
+import { plays, mayHex } from "./adventure.js?v=7";
+import { blocked, cards } from "./cards.js?v=7";
 import {
   actor,
   power,
@@ -18,7 +18,7 @@ import {
   bot,
   move,
   duration,
-} from "./loot.js?v=6";
+} from "./loot.js?v=7";
 
 export const instructions = `<h3>Lootbound</h3>
 <p>Be the first to reach level 7. Kick down a door each turn. If you find a cache, keep the gold and choose an item or hunt for a monster.</p>
@@ -27,7 +27,8 @@ export const instructions = `<h3>Lootbound</h3>
 <p>Run away on a roll of 3 or higher and sneak off with an item. Lose a fight or get caught and lose a level. At level 1 you lose a potion, then a coin if out of potions.</p>
 <p>Open Loadout before kicking or after an encounter to equip or sell items. Spend 3 gold to brew a potion. Tap a party member to inspect their gear.</p>
 <h3>Quick</h3><p>Choose a male or female hero. Six relics have gender requirements. You can sell any item. Duplicate loot and items beyond the six in your pack turn into 2 gold.</p>
-<h3>Expanded · 70 treasures</h3><p>Your four starting cards replace Quick gear. Use Loadout to equip an item or sell it for gold pieces (GP). Spend 1,000 GP to gain a level. Only combat can win the game.</p>
+<h3>Expanded · 70 treasures</h3><p>Draw four treasures and two class or race cards. Play them from Loadout before kicking, at a cache or after an encounter. Some doors give another card. Keep one class and one race in play. Replacing or discarding a card returns incompatible gear to your hand.</p>
+<p>Use Loadout to equip an item or sell it for gold pieces (GP). Spend 1,000 GP to gain a level. Only combat can win the game.</p>
 <p>You have two hands and one slot each for headgear, armor and footgear. Carry one equipped Big item unless you’re a Dwarf. Hireling allows one exception. Removing it or changing gender returns incompatible gear to your hand.</p>
 <p>Play cards during combat. Rivals with playable cards can respond before you fight. Only the next player can hex you. Ring holders can block door curses. A transferred fight goes to the new fighter, then turn order resumes. Discards are shuffled back in when the draw pile runs out. All hands are visible in Party.</p>`;
 
@@ -76,13 +77,16 @@ export function dungeon({ main, btn, icon, esc, beep, canPlay, act, publish }) {
   const baseSeat = () => (room.code ? me : actor(s));
   const upgrade = (h) =>
     h.hand
-      ? h.hand.some((i) => cards[i].gear && !blocked(h, [...h.equipment, i]))
+      ? h.traits.length > 0 ||
+        h.hand.some((i) => cards[i].gear && !blocked(h, [...h.equipment, i]))
       : h.bag.some((i) => isUpgrade(h, i));
   const fighting = () =>
     ["combat", "request", "reaction", "die", "rescue", "glue"].includes(
       s.phase,
     );
-  const editable = () => canPlay() && ["door", "end"].includes(s.phase);
+  const editable = () =>
+    canPlay() &&
+    (["door", "end"].includes(s.phase) || (s.edition && s.phase === "cache"));
   const row = (...buttons) =>
     '<div class="moves">' + buttons.join("") + "</div>";
   const primary = (a, label, svg = "") =>
@@ -147,16 +151,13 @@ export function dungeon({ main, btn, icon, esc, beep, canPlay, act, publish }) {
           title(
             room.code ? "Your turn" : name(s.t) + "’s turn",
             s.edition
-              ? "Equip cards in Loadout. Reach level 7 to win."
+              ? "Play cards in Loadout."
               : "Defeat monsters to reach level 7.",
           ) + primary("kick", "Kick down door", "sword")
         );
       case "cache":
         return (
-          title(
-            s.curse != null ? "Cursed door" : "Treasure cache!",
-            esc(s.message),
-          ) +
+          title(s.curse != null ? "Cursed door" : "Cache", esc(s.message)) +
           row(primary("take", "Take item"), button("hunt", "Hunt a monster"))
         );
       case "reaction":
@@ -415,7 +416,7 @@ export function dungeon({ main, btn, icon, esc, beep, canPlay, act, publish }) {
     }
     schedule();
   }
-  import("./vault.js?v=6")
+  import("./vault.js?v=7")
     .then(({ vault }) => {
       if (!dead) view = vault(stage);
     })

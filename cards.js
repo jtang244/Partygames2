@@ -2,6 +2,9 @@
 // Repeated names are distinct, independently drawable copies.
 export const roles = ["Classless", "Warrior", "Wizard", "Thief", "Cleric"];
 export const races = ["Human", "Elf", "Dwarf", "Halfling"];
+// Three copies per non-default class and race, separate from the treasure deck.
+export const traitTypes = [...roles.slice(1), ...races.slice(1)];
+export const traitSlot = (name) => (roles.includes(name) ? "role" : "race");
 export const genders = ["Male", "Female"];
 export const editions = ["Quick", "Expanded"];
 const gear = (

@@ -1,16 +1,15 @@
 import {
   paints,
-  heroLabel,
   editor,
   appearance,
   portrait,
   safePortrait,
-} from "./avatar.js?v=6";
-import { catalog } from "./catalog.js?v=6";
-import * as loot from "./loot.js?v=6";
-import { dungeon, instructions } from "./dungeon.js?v=6";
+} from "./avatar.js?v=7";
+import { catalog } from "./catalog.js?v=7";
+import * as loot from "./loot.js?v=7";
+import { dungeon, instructions } from "./dungeon.js?v=7";
 import { pieceNames, walkTime, throwTime } from "./motion.js?v=3";
-import { home, sky, icon } from "./home.js?v=6";
+import { home, sky, icon } from "./home.js?v=7";
 import {
   start,
   move as cityMove,
@@ -129,7 +128,7 @@ function help() {
     return pop(
       "How to play",
       instructions +
-        btn("catalog", "Browse 70 treasures", "btn") +
+        btn("catalog", "Browse cards", "btn") +
         btn("close", "Got it", "btn blue"),
     );
   pop(
@@ -159,8 +158,6 @@ const player = (
   ...(isLoot()
     ? {
         gender: loot.genders[(room?.players.length ?? (bot ? 1 : 0)) % 2],
-        race: "Human",
-        role: "Classless",
       }
     : {}),
 });
@@ -393,17 +390,10 @@ function changePiece(seat, id, hero) {
   const other = room.players.find((p, i) => i !== seat && p.piece === id);
   if (other && room.code && !other.bot) return;
   if (isLoot() && hero) {
-    if (
-      !loot.genders.includes(hero.gender) ||
-      !loot.races.includes(hero.race) ||
-      !loot.roles.includes(hero.role)
-    )
-      return;
-    const { gender, race, role } = hero;
+    if (!loot.genders.includes(hero.gender)) return;
+    const { gender } = hero;
     Object.assign(room.players[seat], {
       gender,
-      race,
-      role,
       avatar: appearance(hero.avatar, gender),
       portrait: safePortrait(hero.portrait),
     });
@@ -420,12 +410,6 @@ function editionMenu() {
  ${me ? `<b>${room.edition} · Host’s choice</b>` : `<div class="versionTabs">${loot.editions.map((v) => `<button data-a="edition:${v}" aria-pressed="${v === room.edition}">${v}</button>`).join("")}</div>`}
  <small>${expanded ? "70 treasures · Classes, races and curses" : "Fast turns · Three gear slots and potions"}</small></div>`;
 }
-function heroOptions(i) {
-  const u = room.players[i];
-  const select = (field, label, options) =>
-    `<label>${label}<select id="hero-${field}">${options.map((x) => `<option value="${x}" ${u[field] === x ? "selected" : ""}>${x === "Classless" ? "None" : x}</option>`).join("")}</select></label>`;
-  return `<div class="heroSetup">${room.edition === "Expanded" ? select("race", "Race", loot.races) + select("role", "Class", loot.roles) : ""}</div>`;
-}
 function piecePicker(i) {
   if (isLoot()) {
     pop("Customize hero", '<div id="editor"></div>');
@@ -439,12 +423,7 @@ function piecePicker(i) {
         return `<button data-piece="${k}" aria-label="${color}" style="--paint:${paints[k]}" ${room.code && taken ? "disabled" : ""}></button>`;
       })
       .join("");
-    customization = editor(
-      $("#editor"),
-      room.players[i],
-      heroOptions(i),
-      swatches,
-    );
+    customization = editor($("#editor"), room.players[i], swatches);
     return;
   }
   const choices = pieceNames
@@ -473,8 +452,7 @@ function seatPiece(i) {
   const u = room.players[i];
   const editable = !room.code || me === i || (!me && u.bot);
   if (isLoot()) {
-    const label = room.edition === "Expanded" ? heroLabel(u) : "";
-    const content = `<img src="${portrait(u)}" alt="${loot.heroes[k]} · ${u.gender}">${label ? "<span>" + label + "</span>" : ""}`;
+    const content = `<img src="${portrait(u)}" alt="${loot.heroes[k]} · ${u.gender}">`;
     return editable
       ? `<button class="pieceChoice heroChoice" data-a="choose:${i}" aria-label="Edit ${esc(u.name)}’s hero">${content}${icon("edit")}</button>`
       : `<div class="pieceChoice heroChoice assigned">${content}</div>`;
@@ -962,7 +940,7 @@ document.addEventListener("click", async (e) => {
       }
       break;
     case "catalog":
-      pop("Treasure cards", catalog());
+      pop("Card list", catalog());
       $("#findCard").oninput = (e) =>
         dialog
           .querySelectorAll(".treasureRow")
@@ -988,8 +966,6 @@ document.addEventListener("click", async (e) => {
         const { avatar, piece, portrait, gender } = customization.read();
         const hero = {
           gender,
-          race: $("#hero-race")?.value || u.race,
-          role: $("#hero-role")?.value || u.role,
           avatar,
           portrait,
         };
@@ -1015,7 +991,6 @@ document.addEventListener("click", async (e) => {
             room.players.map((u) => u.piece),
             room.players.map((u) => u.gender),
             room.edition,
-            room.players,
           )
         : start(room.players.length, room.max);
       publish();

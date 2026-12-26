@@ -4,9 +4,9 @@ import {
   cardPower,
   equipmentPower,
   genders,
-  roles,
-  races,
-} from "./cards.js?v=6";
+  traitTypes,
+  traitSlot,
+} from "./cards.js?v=7";
 
 // The player owning a turn can differ from the fighter after a transfer.
 export const score = (h) => h.level + equipmentPower(h);
@@ -78,22 +78,38 @@ function reset(s) {
     fx: null,
   });
 }
-export function expanded(s, players) {
+function drawTrait(s, h) {
+  const eligible = (name) =>
+    !h.traits.includes(name) && h[traitSlot(name)] !== name;
+  if (!s.traitDeck.some(eligible)) {
+    s.traitDeck = shuffle([...s.traitDeck, ...s.traitDiscard.splice(0)]);
+  }
+  const index = s.traitDeck.findIndex(eligible);
+  if (index < 0) return;
+  const [name] = s.traitDeck.splice(index, 1);
+  h.traits.push(name);
+  return name;
+}
+export function expanded(s) {
+  s.traitDeck = shuffle([...traitTypes, ...traitTypes, ...traitTypes]);
+  s.traitDiscard = [];
   s.edition = "Expanded";
   s.deck = shuffle(cards.map((_, i) => i));
   s.discard = [];
   s.owner = 0;
   reset(s);
   s.party.forEach((h, i) => {
-    const u = players[i] || {};
     Object.assign(h, {
-      role: roles.includes(u.role) ? u.role : "Classless",
-      race: races.includes(u.race) ? u.race : "Human",
+      role: "Classless",
+      race: "Human",
+      traits: [],
       hand: [],
       equipment: [],
       gold: 0,
     });
     draw(s, i, 4);
+    drawTrait(s, h);
+    drawTrait(s, h);
   });
   return s;
 }
@@ -106,7 +122,8 @@ function tidy(h) {
           h.equipment.filter((j) => i !== j),
         ),
     );
-    const id = extra ?? h.equipment.at(-1);
+    const id =
+      extra ?? h.equipment.find((i) => blocked(h, [i])) ?? h.equipment.at(-1);
     remove(h.equipment, id);
     h.hand.push(id);
   }
@@ -257,6 +274,33 @@ function rollDie(s, action) {
   } else resolve(s);
 }
 const camp = (phase) => ["door", "end"].includes(phase);
+export const traitWindow = (phase) => camp(phase) || phase === "cache";
+export function traitActions(h) {
+  const actions = [];
+  for (const name of h.traits) {
+    const current = h[traitSlot(name)];
+    actions.push({
+      name,
+      action: "playTrait:" + name,
+      label: traitTypes.includes(current) ? "Replace " + current : "Play",
+    });
+  }
+  for (const name of [h.role, h.race]) {
+    if (traitTypes.includes(name))
+      actions.push({ name, action: "dropTrait:" + name, label: "Discard" });
+  }
+  return actions;
+}
+function useTrait(s, h, { name, action }) {
+  const slot = traitSlot(name);
+  const playing = action.startsWith("playTrait:");
+  if (traitTypes.includes(h[slot])) s.traitDiscard.push(h[slot]);
+  if (playing) remove(h.traits, name);
+  h[slot] = playing ? name : slot === "role" ? "Classless" : "Human";
+  tidy(h);
+  if (slot === "role") s.fx = "equip";
+  note(s, who(s.t) + (playing ? " played " : " discarded ") + name + ".");
+}
 export function plays(s, p = s.respond ?? s.t, phase = s.phase) {
   const h = s.party[p],
     fighter = s.party[s.t],
@@ -434,7 +478,10 @@ export function moveExpanded(s, a, monsters) {
   const is = (state, cmd) => phase === state && a === cmd;
   const old = s.fx;
   s.fx = null;
-  if (choice) use(s, choice);
+  const trait =
+    traitWindow(phase) && traitActions(h).find((x) => x.action === a);
+  if (trait) useTrait(s, h, trait);
+  else if (choice) use(s, choice);
   else if (is("door", "kick")) {
     const event = roll(10);
     if (s.round > 1 && event === 0) {
@@ -451,6 +498,12 @@ export function moveExpanded(s, a, monsters) {
       s.phase = "cache";
       h.coins += 2;
       note(s, "Found 2 gold. Take treasure or hunt.");
+    } else if (s.round > 1 && (event === 2 || event === 3)) {
+      const name = drawTrait(s, h);
+      if (name) {
+        s.phase = "cache";
+        note(s, "Drew " + name + ". Play it in Loadout.");
+      } else challenge(s, monsters);
     } else challenge(s, monsters);
     s.fx = "kick";
   } else if (is("curse", "pass")) nextResponse(s, "curse");
@@ -529,6 +582,14 @@ export function botExpanded(s) {
   const p = s.respond ?? s.t,
     h = s.party[p],
     opts = plays(s);
+  if (traitWindow(s.phase)) {
+    const trait = h.traits.find(
+      (name) =>
+        !traitTypes.includes(h[traitSlot(name)]) &&
+        !blocked({ ...h, [traitSlot(name)]: name }, h.equipment),
+    );
+    if (trait) return "playTrait:" + trait;
+  }
   if (camp(s.phase)) {
     const equip = opts.find((o) => o.label === "Equip");
     if (equip) return equip.action;

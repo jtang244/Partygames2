@@ -87,7 +87,7 @@ const sections = {
   Eyes: ["shape", "iris"],
   Hair: ["style", "hair"],
 };
-export function editor(root, user, setup, choices) {
+export function editor(root, user, choices) {
   let gender = user.gender;
   const drafts = {
     Male: appearance(null, "Male"),
@@ -105,12 +105,10 @@ export function editor(root, user, setup, choices) {
     .map((t) => `<button data-group="${t}">${t}</button>`)
     .join(
       "",
-    )}</div><div class="customBody"><div class="heroFields"><div class="presetRow">${["Male", "Female"].map((g) => `<button data-gender="${g}"><img src="art/${g.toLowerCase()}.webp" alt="">${g}</button>`).join("")}</div><div class="customRow"><b>Color</b><div class="swatches">${choices}</div></div>${setup}</div><div class="traits"></div></div><button class="btn blue" data-a="saveHero">Save hero</button>`;
+    )}</div><div class="customBody"><div class="heroFields"><div class="presetRow">${["Male", "Female"].map((g) => `<button data-gender="${g}"><img src="art/${g.toLowerCase()}.webp" alt="">${g}</button>`).join("")}</div><div class="customRow"><b>Color</b><div class="swatches">${choices}</div></div></div><div class="traits"></div></div><button class="btn blue" data-a="saveHero">Save hero</button>`;
   const stage = root.querySelector(".preview3d");
   const selects = root.querySelector(".heroFields");
   const controls = root.querySelector(".traits");
-  const role = root.querySelector("#hero-role");
-  if (role) role.onchange = () => update();
   function update() {
     root
       .querySelectorAll("[data-gender]")
@@ -137,7 +135,7 @@ export function editor(root, user, setup, choices) {
     view?.show(
       {
         zoom: active !== "Hero",
-        party: [{ role: role?.value ?? "Classless", gender, worn: [0, 3, 6] }],
+        party: [{ role: "Classless", gender, worn: [0, 3, 6] }],
       },
       [{ piece, avatar: draft }],
       0,
@@ -163,7 +161,7 @@ export function editor(root, user, setup, choices) {
     update();
   };
   update();
-  import("./vault.js?v=6")
+  import("./vault.js?v=7")
     .then(({ vault }) => {
       if (disposed) return;
       view = vault(stage, { editing: true });
@@ -193,12 +191,6 @@ export function safePortrait(value) {
     ? value
     : null;
 }
-export function heroLabel({ race, role }) {
-  return [race !== "Human" && race, role !== "Classless" && role]
-    .filter(Boolean)
-    .join(" ");
-}
-
 export const portrait = (u) =>
   safePortrait(u.portrait) ||
   (u.gender === "Female" ? "art/female.webp" : "art/male.webp");
