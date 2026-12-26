@@ -95,7 +95,7 @@ function pay(s, amount, to = -1) {
   const p = s.t;
   while (s.cash[p] < amount && deeds(s, p).length) {
     const i = deeds(s, p).sort((i, j) => value(s, i) - value(s, j))[0];
-    const proceeds = Math.floor(value(s, i) * 0.7);
+    const proceeds = Math.floor((value(s, i) * 7) / 10);
     s.cash[p] += proceeds;
     s.own[i] = -1;
     s.level[i] = 0;
@@ -267,13 +267,13 @@ export function bot(s) {
   if (s.trade) {
     const { want, give, pay } = s.trade;
     return (give < 0 ? 0 : value(s, give)) + pay >=
-      (want < 0 ? 0 : value(s, want) * 1.1)
+      (want < 0 ? 0 : (value(s, want) * 11) / 10)
       ? "accept"
       : "decline";
   }
   if (s.bid)
     return minBid(s) <= Math.min(price(i) * 0.9, s.cash[p] - 60)
-      ? "bid:" + Math.min(s.cash[p], minBid(s) + 20)
+      ? "bid:" + Math.min(price(i) * 0.9, s.cash[p] - 60, minBid(s) + 20)
       : "pass";
   if (s.phase === "buy") return s.cash[p] >= price(i) + 70 ? "buy" : "auction";
   let j = deeds(s, p).find((j) => s.level[j] < 3 && s.cash[p] > fee(j) + 340);

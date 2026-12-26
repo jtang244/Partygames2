@@ -528,3 +528,69 @@ body:has(.table) {
     font-size: 14px;
   }
 }
+.lobby .panel {
+  gap: 12px;
+}
+.lobby .person {
+  min-width: 0;
+}
+.lobby .between {
+  gap: 6px;
+}
+.lobby .row {
+  gap: 6px;
+}
+.pieceChoice {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 14px;
+  background: #fff1cd;
+  color: #815212;
+  padding: 3px 10px 3px 4px;
+  min-height: 44px;
+  font-size: 14px;
+  box-shadow: 0 2px 0 #f3d394;
+}
+.pieceChoice.assigned {
+  background: transparent;
+  box-shadow: none;
+}
+.pieceChoice img {
+  width: 37px;
+}
+.pieces {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.pieceOption {
+  border: 2px solid #dcebf8;
+  border-radius: 16px;
+  flex-direction: column;
+  background: white;
+  color: #744412;
+  gap: 4px;
+  padding: 8px 1px;
+  font-size: 14px;
+}
+.pieceOption.chosen {
+  border-color: #ffac16;
+  background: #fff5c9;
+}
+.pieceOption img {
+  width: 100%;
+  max-width: 90px;
+}
+@media (max-width: 380px) {
+  .lobby .panel {
+    padding: 15px;
+  }
+  .pieceChoice {
+    font-size: 13px;
+  }
+  .lobby .person {
+    font-size: 14px;
+    gap: 5px;
+  }
+}

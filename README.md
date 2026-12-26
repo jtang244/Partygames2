@@ -2,9 +2,9 @@
 
 City Tycoon is a mobile-first, 3D property trading game for 2–6 players.
 
-Open **Play now** to host a room, join one, or play on one device against friends or computer opponents. There are 2–6 seats. Keep the host tab open and in the foreground. A host can replace an absent player with a computer on their turn. Games are stored in memory and end when the host leaves or reloads.
+Open **Play now** to host a room, join one, or play on one device against friends or computer opponents. There are 2–6 seats. Tap a piece in the lobby to choose a gold miniature. Each player uses a unique piece with a colored base. Keep the host tab open and in the foreground. A host can replace an absent player with a computer on their turn. Games are stored in memory and end when the host leaves or reloads.
 
-City Tycoon is an original property game. Use **How to play** for the full rules. Tap a block to inspect it. Throw the dice with a swipe or tap. The camera follows the active pawn. Choose Full board and tap a numbered marker for cash, property and house totals. Use the bottom tabs to build, make deals, review players and read the game history. The game falls back to a flat board if WebGL 2 is unavailable.
+City Tycoon is an original property game. Use **How to play** for the full rules. Tap a block to inspect it. Throw the dice with a swipe or tap. The camera follows the active piece. Choose Full board and tap a numbered marker for cash, property and house totals. Use the bottom tabs to build, make deals, review players and read the game history. The game falls back to a flat board if WebGL 2 is unavailable.
 
 ## Hosting
 

@@ -4,6 +4,7 @@ export {
   PerspectiveCamera,
   Mesh,
   MeshStandardMaterial,
+  MeshMatcapMaterial,
   MeshBasicMaterial,
   DirectionalLight,
   HemisphereLight,

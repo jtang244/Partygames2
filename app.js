@@ -1,4 +1,5 @@
-import { home, sky, icon } from "./home.js?v=2";
+import { pieceNames, walkTime, throwTime } from "./motion.js?v=3";
+import { home, sky, icon } from "./home.js?v=3";
 import {
   start,
   move,
@@ -17,7 +18,7 @@ import {
   minBid,
   district,
   group,
-} from "./rules.js";
+} from "./rules.js?v=3";
 const $ = (q) => document.querySelector(q),
   main = $("main"),
   dialog = $("dialog");
@@ -101,7 +102,7 @@ function help() {
   pop(
     "How to play",
     `<h3>City Tycoon</h3><p>Start with $750. Finish with the most cash and property value, or be the last player standing.</p>
- <div class="light tip">Swipe the dice up or tap Roll dice. Tap any space to inspect it. Open Full board and select a numbered marker for player assets. Close up follows the current pawn.</div>
+ <div class="light tip">Swipe the dice up or tap Roll dice. Tap any space to inspect it. Open Full board and select a numbered marker for player assets. Close up follows the current piece.</div>
  <p>Roll two dice to move clockwise. Collect $200 each time you pass Port. News brings surprises, transit costs $30, tax costs $100, and Expo and Park pay $100.</p>
  <p>Buy a vacant block or put it up for auction. Bidding rotates, and passing is final. Highest bid wins. If everyone passes, it stays vacant.</p>
  <p>Collect rent when rivals visit. Own all blocks of one color to double rent. Build up to three houses per block. Each house adds another base rent.</p>
@@ -113,7 +114,11 @@ function nickname() {
   return (localStorage.nickname =
     $("#name")?.value.trim().slice(0, 16) || "Player");
 }
-const player = (name, bot = false) => ({ name, bot, offline: false });
+const player = (
+  name,
+  bot = false,
+  piece = room ? freePiece(room.players) : 0,
+) => ({ name, bot, piece, offline: false });
 const roomId = (code) => "boardly-ct-v1-" + code;
 function disconnect() {
   clearTimeout(connecting);
@@ -277,6 +282,10 @@ function network(code, name) {
         room.players[i].offline = false;
         c.on("data", (d) => {
           const k = connections.indexOf(c);
+          if (k >= 1 && !room?.s && Number.isInteger(d?.pick)) {
+            changePiece(k, d.pick);
+            return;
+          }
           if (
             k >= 1 &&
             room?.s &&
@@ -316,6 +325,52 @@ function person(i) {
   const u = room.players[i];
   return `<div class="person"><span class="token" style="--color:${colors[i]}">${i + 1}</span><b>${esc(u.name)}${u.offline ? " (away)" : u.bot ? " · CPU" : room.code && i === me ? " · You" : ""}</b></div>`;
 }
+function freePiece(players) {
+  return pieceNames.findIndex((_, i) => !players.some((p) => p.piece === i));
+}
+function changePiece(seat, id) {
+  if (
+    room.s ||
+    !Number.isInteger(id) ||
+    id < 0 ||
+    id >= pieceNames.length ||
+    !room.players[seat]
+  )
+    return;
+  const other = room.players.find((p) => p.piece === id);
+  if (other && room.code && !other.bot) return;
+  if (other) other.piece = room.players[seat].piece;
+  room.players[seat].piece = id;
+  publish();
+}
+function piecePicker(i) {
+  const choices = pieceNames
+    .map((name, k) => {
+      const current = room.players[i].piece === k;
+      const taken = room.players.find((p) => p.piece === k);
+      return btn(
+        "pick:" + i + ":" + k,
+        `<img src="art/piece${k}.webp" alt="">${name}`,
+        "pieceOption" + (current ? " chosen" : ""),
+        !!(room.code && taken && !taken.bot && !current),
+      );
+    })
+    .join("");
+  pop(
+    "Choose a piece",
+    person(i) +
+      '<div class="pieces">' +
+      choices +
+      "</div><small>Each player has a different gold piece. The base matches your player color.</small>",
+  );
+}
+function seatPiece(i) {
+  const k = room.players[i].piece;
+  const content = `<img src="art/piece${k}.webp" alt="">${pieceNames[k]}`;
+  return !room.code || me === i || (!me && room.players[i].bot)
+    ? btn("choose:" + i, content, "pieceChoice")
+    : '<div class="pieceChoice assigned">' + content + "</div>";
+}
 function lobby() {
   let { code, players, max } = room;
   main.innerHTML =
@@ -324,7 +379,7 @@ function lobby() {
  <h2>${code ? "Game room" : "Local game"}</h2>
  ${code ? `<div class="between light"><span class="code">${code}</span>${btn("copy", "Copy invite", "link")}</div><p class="tip muted">Share the code with friends. Keep the host’s tab open during play.</p>` : '<p class="muted">Pass one device around or add computer opponents.</p>'}
  <div class="between"><h3>Players · ${players.length}/6</h3>${me ? "" : btn("addbot", "+ Computer", "link", players.length === 6)}</div>
- ${players.map((u, i) => `<div class="between">${person(i)}${!me && i ? btn("remove:" + i, icon("close"), "close") : i === 0 ? "<small>Host</small>" : ""}</div>`).join("")}
+ ${players.map((u, i) => `<div class="between">${person(i)}<div class="row">${seatPiece(i)}${!me && i ? btn("remove:" + i, icon("close"), "close") : ""}</div></div>`).join("")}
  ${code || players.length >= 6 ? "" : btn("add", "+ Add player", "light")}
  ${me ? `<p>Waiting for host · ${max} rounds</p>` : `<label>Game length<select id="rounds">${[6, 12, 24].map((n, i) => `<option value="${n}" ${max === n ? "selected" : ""}>${["Quick", "Standard", "Extended"][i]} · ${n} rounds</option>`).join("")}</select></label>${btn("start", "Start game", "btn primary", players.length < 2)}`}
  </div></div>`;
@@ -368,10 +423,14 @@ function stage() {
  </div>`;
   scrollTo(0, 0);
   const stageRoot = $("#board");
-  Promise.all([import("./board.js?v=2"), import("./dice.js?v=2")]).then(
+  Promise.all([import("./board.js?v=3"), import("./dice.js?v=3")]).then(
     ([{ board }, { dice }]) => {
       if (stageRoot !== $("#board")) return;
-      view = board(stageRoot, inspect);
+      view = board(
+        stageRoot,
+        inspect,
+        room.players.map((u, i) => u.piece ?? i),
+      );
       roller = dice($(".throwZone"), () => {
         if (canPlay() && !throwing && room.s.phase === "roll") {
           beep(250);
@@ -393,7 +452,10 @@ function paint() {
     return;
   }
   const initial = !$("#board");
-  if (initial) stage();
+  if (initial) {
+    if (dialog.open) dialog.close();
+    stage();
+  }
   const s = room.s,
     q = actor(s),
     u = room.players[q];
@@ -410,6 +472,7 @@ function paint() {
     !matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (shouldAnimate) {
     clearTimeout(landTimer);
+    clearTimeout(arrivalTimer);
     throwing = true;
     overview = false;
     view.overview(false);
@@ -423,15 +486,12 @@ function paint() {
       $("#sheet").innerHTML =
         `<div class="result"><h3>Rolled ${steps}</h3></div>`;
       beep(710);
-      arrivalTimer = setTimeout(
-        () => {
-          throwing = false;
-          $(".table").classList.remove("throwing");
-          display();
-        },
-        Math.max(840, steps * 140),
-      );
-    }, 1030);
+      arrivalTimer = setTimeout(() => {
+        throwing = false;
+        $(".table").classList.remove("throwing");
+        display();
+      }, walkTime(steps));
+    }, throwTime);
   } else if (!throwing) {
     view?.update(s, overview);
     display();
@@ -448,7 +508,11 @@ function paint() {
       () => {
         if (move(s, bot(s))) publish();
       },
-      shouldAnimate ? 3200 : s.phase === "roll" ? 1150 : 1550,
+      shouldAnimate
+        ? throwTime + walkTime(s.dice[0] + s.dice[1]) + 1050
+        : s.phase === "roll"
+          ? 1150
+          : 1550,
     );
 }
 function summary(p) {
@@ -619,7 +683,7 @@ function inspect(i) {
 function portfolio(p) {
   const s = room.s;
   pop(
-    "Player " + (p + 1),
+    "Player " + (p + 1) + " · " + pieceNames[room.players[p].piece ?? p],
     '<div class="between">' +
       person(p) +
       "<small>" +
@@ -699,7 +763,10 @@ document.addEventListener("click", async (e) => {
       leave();
       break;
     case "local":
-      room = { players: [player(nickname()), player("Penny", true)], max: 12 };
+      room = {
+        players: [player(nickname()), player("Penny", true, 1)],
+        max: 12,
+      };
       dialog.close();
       paint();
       break;
@@ -727,7 +794,7 @@ document.addEventListener("click", async (e) => {
     case "leave":
       pop(
         "Leave game?",
-        `<p>${room.code && !me ? "This closes the room for everyone." : "You’ll return to the library."}</p>${btn("exit", "Leave", "btn primary")}${btn("close", "Stay")}`,
+        `<p>${room.code && !me ? "This closes the room for everyone." : "You’ll return to the home screen."}</p>${btn("exit", "Leave", "btn primary")}${btn("close", "Stay")}`,
       );
       break;
     case "exit":
@@ -763,11 +830,27 @@ document.addEventListener("click", async (e) => {
       break;
     case "replace":
       if (room.players[i].offline) {
-        room.players[i] = player(room.players[i].name, true);
+        room.players[i] = player(
+          room.players[i].name,
+          true,
+          room.players[i].piece,
+        );
         secrets[i] = null;
         publish();
       }
       break;
+    case "choose":
+      if (!room.s) piecePicker(i);
+      break;
+    case "pick": {
+      const id = +a.split(":")[2];
+      dialog.close();
+      if (!room.s) {
+        if (me) host?.send({ pick: id });
+        else changePiece(i, id);
+      }
+      break;
+    }
     case "start":
       room.s = start(room.players.length, room.max);
       publish();

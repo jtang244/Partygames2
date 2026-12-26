@@ -1,6 +1,8 @@
-import * as T from "./vendor/three.js?v=2";
-import { names, price, colors, district, group, range } from "./rules.js";
-const point = (i) =>
+import { collection } from "./pieces.js?v=3";
+import { walkTime } from "./motion.js?v=3";
+import * as T from "./vendor/three.js?v=3";
+import { names, price, colors, district, group, range } from "./rules.js?v=3";
+const grid = (i) =>
   i < 8
     ? [4 - i, 4]
     : i < 16
@@ -8,9 +10,18 @@ const point = (i) =>
       : i < 24
         ? [i - 20, -4]
         : [4, i - 28];
+const pitch = 1.6,
+  depth = 2.4,
+  edge = (7 * pitch + depth) / 2,
+  side = 7 * pitch + 2 * depth;
+const tileCenter = (i) =>
+  grid(i).map((v) => (Math.abs(v) === 4 ? Math.sign(v) * edge : v * pitch));
+const outward = (i) =>
+  grid(i).map((v) => (Math.abs(v) === 4 ? Math.sign(v) : 0));
+const point = (i) => tileCenter(i).map((v, j) => v - outward(i)[j] * 0.18);
 const ink = "#163967",
   cream = "#fff8de";
-export function board(root, inspect) {
+export function board(root, inspect, pieces) {
   let renderer;
   try {
     renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
@@ -21,7 +32,7 @@ export function board(root, inspect) {
         root.innerHTML =
           names
             .map((n, i) => {
-              const [x, y] = point(i);
+              const [x, y] = grid(i);
               return `<button data-a="lot:${i}" style="grid-area:${y + 5}/${x + 5};border-top:6px solid ${colors[s.own[i]] || district[group(i)]}">${n}<br>${s.pos.map((v, p) => (v === i ? "P" + (p + 1) : "")).join(" ")}</button>`;
             })
             .join("") +
@@ -43,10 +54,10 @@ export function board(root, inspect) {
   sun.castShadow = true;
   sun.shadow.normalBias = 0.016;
   Object.assign(sun.shadow.camera, {
-    left: -7,
-    right: 7,
-    top: 7,
-    bottom: -7,
+    left: -13,
+    right: 13,
+    top: 13,
+    bottom: -13,
     near: 0.1,
     far: 25,
   });
@@ -119,7 +130,7 @@ export function board(root, inspect) {
     ctx.textAlign = "center";
     ctx.fillStyle = ink;
     ctx.font = "52px Fun";
-    ctx.fillText(names[i], 96, 98);
+    ctx.fillText(names[i], 96, 82);
     ctx.font = "42px N";
     ctx.fillText(
       price(i)
@@ -134,7 +145,7 @@ export function board(root, inspect) {
                 ? "−30"
                 : "?",
       96,
-      152,
+      138,
     );
     const map = new T.CanvasTexture(cv);
     map.colorSpace = T.SRGBColorSpace;
@@ -144,28 +155,35 @@ export function board(root, inspect) {
       transparent: true,
       depthWrite: false,
     });
-    const [x, z] = point(i),
+    const [x, z] = tileCenter(i),
+      [nx, nz] = outward(i),
       m = new T.Mesh(
         geo("label", () => new T.PlaneGeometry(0.96, 0.96)),
         mat,
       );
     m.rotation.x = -Math.PI / 2;
-    m.position.set(x, 0.127, z);
+    m.position.set(x + nx * 0.722, 0.137, z + nz * 0.722);
+    m.scale.set(1.29, 1.02, 1);
     scene.add(m);
     labels.push(m);
   }
-  box(0, -0.31, 0, 9.45, 0.52, 9.45, ink, 0.17);
-  box(0, -0.13, 0, 9.38, 0.28, 9.38, "#42aaff", 0.13);
-  box(0, 0, 0, 7.09, 0.19, 7.09, "#76d45e", 0.1);
+  // Wide corner squares and a deep track separate buildings, tokens and text.
+  box(0, -0.37, 0, side + 0.5, 0.6, side + 0.5, ink, 0.22);
+  box(0, -0.18, 0, side + 0.47, 0.09, side + 0.47, "#ffbc38", 0.04);
+  box(0, -0.085, 0, side + 0.43, 0.17, side + 0.43, "#2275bb", 0.075);
+  box(0, 0, 0, 7 * pitch, 0.19, 7 * pitch, "#76d45e", 0.1);
   names.forEach((n, i) => {
-    const [x, z] = point(i);
+    const [x, z] = tileCenter(i),
+      [nx, nz] = outward(i);
+    const w = (nx ? depth : pitch) - 0.038,
+      h = (nz ? depth : pitch) - 0.038;
     const tile = box(
       x,
       0.03,
       z,
-      0.976,
+      w,
       0.18,
-      0.976,
+      h,
       price(i)
         ? cream
         : n === "News"
@@ -173,14 +191,25 @@ export function board(root, inspect) {
           : i % 8
             ? "#a3e6ff"
             : "#ffb593",
-      0.065,
+      0.068,
     );
     targets.push(tile);
     tile.userData.id = i;
-    if (price(i))
-      box(x, 0.121, z - 0.39, 0.84, 0.012, 0.12, district[group(i)], 0.005);
+    if (price(i)) {
+      box(
+        x - nx * 0.982,
+        0.124,
+        z - nz * 0.982,
+        nx ? 0.34 : 1.48,
+        0.018,
+        nz ? 0.34 : 1.48,
+        district[group(i)],
+        0.009,
+      );
+    }
     label(i);
   });
+  const scenicStart = scene.children.length;
   for (let k of [-1, 1]) {
     box(0, 0.1, k * 2.72, 6.15, 0.03, 0.7, "#485b78");
     box(k * 2.72, 0.1, 0, 0.7, 0.03, 6.15, "#485b78");
@@ -358,11 +387,20 @@ export function board(root, inspect) {
         0.018,
       );
   }
+  // Spread the inner city across the new footprint while keeping towers out of the sight lines.
+  for (const m of scene.children.slice(scenicStart)) {
+    m.position.x *= pitch;
+    m.position.z *= pitch;
+    m.position.y = 0.1 + (m.position.y - 0.1) * 1.29;
+    const sideways = Math.abs(m.rotation.x) > 1 || Math.abs(m.rotation.z) > 1;
+    m.scale.multiply(new T.Vector3(pitch, sideways ? pitch : 1.29, pitch));
+  }
   batchScenery();
+  const models = collection();
   const ring = shape(
     scene,
-    geo("halo", () => new T.TorusGeometry(0.405, 0.038, 10, 48)),
-    "#ffcb1e",
+    geo("halo", () => new T.TorusGeometry(0.457, 0.021, 10, 48)),
+    "#fff6b2",
     0,
     0.16,
     0,
@@ -433,8 +471,8 @@ export function board(root, inspect) {
         z: 0,
         angle: 0,
         tilt: 0.25,
-        distance: 40,
-        span: 10.6,
+        distance: 57,
+        span: 17.62,
       };
     const lead = travel?.ahead || pos;
     return {
@@ -442,9 +480,9 @@ export function board(root, inspect) {
       z: blend(pos.z, lead.z, 0.35),
       y: 0.42,
       angle: Math.atan2(pos.x, pos.z) + 0.12,
-      tilt: 1.01 - 0.24 * (travel?.pull || 0),
-      distance: 5.75 + 3.8 * (travel?.pull || 0),
-      span: 4.24 + 1.75 * (travel?.pull || 0),
+      tilt: 0.915 - 0.21 * (travel?.pull || 0),
+      distance: 6.75 + 4.2 * (travel?.pull || 0),
+      span: 4.64 + 2.45 * (travel?.pull || 0),
     };
   }
   function view(now = performance.now()) {
@@ -485,14 +523,24 @@ export function board(root, inspect) {
       d * Math.sin(b) * Math.cos(a) + shot.z,
     );
     camera.lookAt(shot.x, shot.y, shot.z);
-    labels.forEach((m) => (m.rotation.z = a));
+    labels.forEach((m, i) => {
+      m.rotation.z = a;
+      const [x, z] = tileCenter(i),
+        [nx, nz] = outward(i);
+      const vacant = !state.pos.some((v, p) => v === i && !state.out[p]);
+      const offset = overview && vacant ? 0.06 : 0.74;
+      m.position.set(x + nx * offset, 0.137, z + nz * offset);
+      m.scale.set(overview ? 1.48 : 1.29, overview ? 1.48 : 1.02, 1);
+    });
     tokens.forEach((g) => (g.rotation.y = a));
+    ring.visible = !state.out[state.t];
     ring.position.set(pos.x, 0.16, pos.z);
+    ring.scale.setScalar(tokens[state.t].scale.x);
     renderer.render(scene, camera);
     countdown.hidden = !travel || overview;
     if (!countdown.hidden) {
       const loc = pos.clone();
-      loc.y += 1.03;
+      loc.y += 1.22;
       loc.project(camera);
       countdown.textContent = travel.remaining;
       countdown.style.left = ((1 + loc.x) * screenW) / 2 + "px";
@@ -511,8 +559,8 @@ export function board(root, inspect) {
       x: 0,
       z: 0,
       angle: 0.23,
-      distance: 23,
-      span: 11.4,
+      distance: 39,
+      span: 19.6,
       tilt: 0.58,
     };
     startTime = performance.now();
@@ -525,19 +573,22 @@ export function board(root, inspect) {
     cancelAnimationFrame(frame);
     tick(performance.now());
   }
-  // Keep the camera on a steady track while the pawn jumps independently.
+  // Keep the camera on a steady track while the piece jumps independently.
   function tick(now) {
     if (travel) {
-      const { g, from, n, target, start, duration } = travel;
+      const { g, from, n, target, start, duration, origin, scale, endScale } =
+        travel;
       const f = Math.min(1, Math.max(0, (now - start) / duration));
-      const v = n * (0.5 - 0.5 * Math.cos(f * Math.PI)),
+      const v = n * f,
         j = Math.floor(v),
         a = v - j;
-      const [x, z] = point((from + j) % 32),
-        [u, w] = point((from + j + 1) % 32);
+      const [x, z] = j === 0 ? [origin.x, origin.z] : point((from + j) % 32);
+      const [u, w] =
+        j === n - 1 ? [target[0], target[2]] : point((from + j + 1) % 32);
+      g.scale.setScalar(blend(scale, endScale, f));
       g.position.set(
         blend(x, u, a),
-        0.135 + 0.37 * 4 * a * (1 - a),
+        0.146 + 0.46 * 4 * a * (1 - a),
         blend(z, w, a),
       );
       travel.remaining = n - j;
@@ -575,30 +626,10 @@ export function board(root, inspect) {
     let hit = ray.intersectObjects(targets, false)[0];
     if (hit) inspect(hit.object.userData.id);
   };
-  function pawn(p) {
-    const g = new T.Group(),
-      c = colors[p];
+  function token(p) {
+    const g = new T.Group();
+    g.add(models.create(pieces[p], p));
     scene.add(g);
-    cylinder(0, 0.053, 0, 0.28, 0.106, c, g);
-    cylinder(0, 0.122, 0, 0.248, 0.056, "#ffd65c", g);
-    cylinder(0, 0.254, 0, 0.22, 0.23, c, g, 0.122);
-    ball(0, 0.51, 0, 0.238, c, g);
-    cylinder(0, 0.367, 0, 0.168, 0.064, cream, g);
-    for (let k of [-1, 1]) {
-      ball(k * 0.086, 0.534, 0.216, 0.035, ink, g).scale.y = 1.35;
-      ball(k * 0.087, 0.55, 0.244, 0.011, "#ffffff", g);
-    }
-    const cap = [
-      "#ed273e",
-      "#165fde",
-      "#0ca764",
-      "#ffa708",
-      "#7a31dd",
-      "#e63c91",
-    ][p];
-    cylinder(0, 0.676, 0, 0.244, 0.035, cap, g);
-    ball(0, 0.685, 0, 0.197, cap, g).scale.y = 0.55;
-    ball(0, 0.803, 0, 0.035, "#ffd656", g);
     return g;
   }
   function update(s, all = false) {
@@ -610,13 +641,13 @@ export function board(root, inspect) {
     buildings = [];
     s.own.forEach((p, i) => {
       if (p < 0) return;
-      let [x, z] = point(i);
-      const dx = x === 4 ? -0.33 : x === -4 ? 0.33 : 0,
-        dz = dx ? 0 : z > 0 ? -0.33 : 0.33;
+      let [x, z] = tileCenter(i);
+      const [dx, dz] = outward(i).map((v) => -v * 0.968);
       x += dx;
       z += dz;
       const plot = new T.Group();
-      plot.position.set(x, 0.13, z);
+      plot.position.set(x, 0.139, z);
+      plot.scale.setScalar(1.6);
       scene.add(plot);
       buildings.push(plot);
       if (dx) plot.rotation.y = Math.PI / 2;
@@ -642,27 +673,57 @@ export function board(root, inspect) {
     });
 
     s.pos.forEach((v, p) => {
-      const g = (tokens[p] ??= pawn(p));
+      const g = (tokens[p] ??= token(p));
       const same = range(s.n).filter((q) => s.pos[q] === v && !s.out[q]),
         k = same.indexOf(p);
       g.visible = !s.out[p];
+      if (!g.visible) {
+        const [x, z] = point(v);
+        g.position.set(x, 0.146, z);
+        return;
+      }
       const [x, z] = point(v),
-        size = same.length > 2 ? 0.54 : same.length === 2 ? 0.81 : 1;
+        corner = v % 8 === 0,
+        size =
+          same.length > 4
+            ? corner
+              ? 0.78
+              : 0.57
+            : same.length > 2
+              ? 0.86
+              : same.length === 2
+                ? corner
+                  ? 1.13
+                  : 0.86
+                : 1.23;
+      const scale = g.scale.x;
       g.scale.setScalar(size);
+      const cols = same.length >= 5 ? 3 : Math.min(2, same.length);
+      const rows = Math.ceil(same.length / cols);
+      const row = Math.floor(k / cols);
+      const offset =
+        ((k % cols) - (Math.min(cols, same.length - row * cols) - 1) / 2) *
+        0.88 *
+        size;
+      const other = (row - (rows - 1) / 2) * 0.87 * size;
+      const radial = Math.abs(x) > Math.abs(z);
       const target = [
-        x + (same.length > 1 ? ((k % 2) - 0.5) * 0.435 : 0),
-        0.135,
-        z + (same.length > 2 ? (Math.floor(k / 2) - 1) * 0.32 : 0),
+        x + (radial ? other : offset),
+        0.146,
+        z + (radial ? offset : other),
       ];
       if (last && s.rolls > 0 && last[p] !== v && !reduced.matches) {
         const n = (v - last[p] + 32) % 32;
         travel = {
           g,
+          origin: g.position.clone(),
+          scale,
+          endScale: size,
           from: last[p],
           n,
           target,
           start: performance.now(),
-          duration: Math.max(840, 140 * n),
+          duration: walkTime(n),
         };
       } else g.position.set(...target);
     });
@@ -684,6 +745,7 @@ export function board(root, inspect) {
       });
       materials.forEach((m) => m.dispose());
       geos.forEach((g) => g.dispose());
+      models.dispose();
       renderer.dispose();
     },
   };

@@ -48,7 +48,7 @@ export function sky() {
 }
 export function home() {
   return `<div class="library"><section class="hero">${sky()}<div class="feature">${icon("star")}Property trading</div>
- <h1 class="logo">City <span>Tycoon</span></h1><img src="art/island.webp" alt="Miniature city board with skyscrapers, dice and pawns">
+ <h1 class="logo">City <span>Tycoon</span></h1><img src="art/island.webp?v=3" alt="Miniature city board with skyscrapers, dice and gold pieces">
  <p class="tag">Buy blocks. Build towers. Own the city.</p>
  <div class="specs">${icon("people")}2–6 players<i></i>${icon("time")}20–40 min</div>
  <div class="row"><button class="btn primary" data-a="play">${icon("play")}Play now</button><button class="btn" data-a="help">${icon("help")}How to play</button></div></section>

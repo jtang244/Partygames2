@@ -1,4 +1,4 @@
-import * as T from "./vendor/three.js?v=2";
+import * as T from "./vendor/three.js?v=3";
 const pi = Math.PI;
 const layouts = [
   [],
