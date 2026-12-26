@@ -1,7 +1,9 @@
-import * as loot from "./loot.js";
-import { dungeon, instructions } from "./dungeon.js";
+import { editor, appearance, portrait, safePortrait } from "./avatar.js?v=5";
+import { catalog } from "./catalog.js?v=5";
+import * as loot from "./loot.js?v=5";
+import { dungeon, instructions } from "./dungeon.js?v=5";
 import { pieceNames, walkTime, throwTime } from "./motion.js?v=3";
-import { home, sky, icon } from "./home.js?v=4";
+import { home, sky, icon } from "./home.js?v=5";
 import {
   start,
   move as cityMove,
@@ -76,7 +78,15 @@ function notice(t) {
   $("#notice").textContent = t;
   timer = setTimeout(() => ($("#notice").textContent = ""), 3400);
 }
+let customization, customSeat;
+function clearEditor() {
+  customization?.dispose();
+  customization = null;
+  dialog.classList.remove("customizing");
+}
+dialog.addEventListener("close", clearEditor);
 function pop(title, body) {
+  clearEditor();
   dialog.innerHTML = `<div class="stack"><div class="between"><h2>${title}</h2>${btn("close", icon("close"), "close")}</div>${body}</div>`;
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
@@ -111,7 +121,9 @@ function help() {
   if (isLoot())
     return pop(
       "How to play",
-      instructions + btn("close", "Got it", "btn blue"),
+      instructions +
+        btn("catalog", "Browse 70 treasures", "btn") +
+        btn("close", "Got it", "btn blue"),
     );
   pop(
     "How to play",
@@ -132,7 +144,19 @@ const player = (
   name,
   bot = false,
   piece = room ? freePiece(room.players) : 0,
-) => ({ name, bot, piece, offline: false });
+) => ({
+  name,
+  bot,
+  piece,
+  offline: false,
+  ...(isLoot()
+    ? {
+        gender: loot.genders[piece % 2],
+        race: loot.races[piece % 4],
+        role: loot.roles[piece % 4],
+      }
+    : {}),
+});
 const roomId = (code) => "boardly-ct-v1-" + code;
 function disconnect() {
   clearTimeout(connecting);
@@ -241,7 +265,13 @@ function network(code, name) {
       if (room) return;
       clearTimeout(connecting);
       me = 0;
-      room = { game: selected, code, players: [player(name)], max: 12 };
+      room = {
+        game: selected,
+        edition: "Quick",
+        code,
+        players: [player(name)],
+        max: 12,
+      };
       dialog.close();
       paint();
       return;
@@ -299,7 +329,7 @@ function network(code, name) {
         c.on("data", (d) => {
           const k = connections.indexOf(c);
           if (k >= 1 && !room?.s && Number.isInteger(d?.pick)) {
-            changePiece(k, d.pick);
+            changePiece(k, d.pick, d.hero);
             return;
           }
           if (
@@ -344,7 +374,7 @@ function person(i) {
 function freePiece(players) {
   return pieceNames.findIndex((_, i) => !players.some((p) => p.piece === i));
 }
-function changePiece(seat, id) {
+function changePiece(seat, id, hero) {
   if (
     room.s ||
     !Number.isInteger(id) ||
@@ -353,11 +383,42 @@ function changePiece(seat, id) {
     !room.players[seat]
   )
     return;
-  const other = room.players.find((p) => p.piece === id);
+  const other = room.players.find((p, i) => i !== seat && p.piece === id);
   if (other && room.code && !other.bot) return;
-  if (other) other.piece = room.players[seat].piece;
+  if (isLoot() && hero) {
+    if (
+      !loot.genders.includes(hero.gender) ||
+      !loot.races.includes(hero.race) ||
+      !loot.roles.includes(hero.role)
+    )
+      return;
+    const { gender, race, role } = hero;
+    Object.assign(room.players[seat], {
+      gender,
+      race,
+      role,
+      avatar: appearance(hero.avatar),
+      portrait: safePortrait(hero.portrait),
+    });
+  }
+  if (other) {
+    other.piece = room.players[seat].piece;
+    delete other.portrait;
+  }
   room.players[seat].piece = id;
   publish();
+}
+function editionMenu() {
+  const expanded = room.edition === "Expanded";
+  return `<div class="edition"><div class="between"><h3>Game version</h3>${btn("catalog", "Card list", "link")}</div>
+ ${me ? `<b>${room.edition} · Host’s choice</b>` : `<div class="versionTabs">${loot.editions.map((v) => `<button data-a="edition:${v}" aria-pressed="${v === room.edition}">${v}</button>`).join("")}</div>`}
+ <small>${expanded ? "70 treasures · Classes, races and curses" : "Fast turns · Three gear slots and potions"}</small></div>`;
+}
+function heroOptions(i) {
+  const u = room.players[i];
+  const select = (field, label, options) =>
+    `<label>${label}<select id="hero-${field}">${options.map((x) => `<option ${u[field] === x ? "selected" : ""}>${x}</option>`).join("")}</select></label>`;
+  return `<div class="heroSetup">${select("gender", "Gender", loot.genders)}${room.edition === "Expanded" ? select("race", "Race", loot.races) + select("role", "Class", loot.roles) : ""}</div>`;
 }
 function piecePicker(i) {
   const choices = (isLoot() ? loot.heroes : pieceNames)
@@ -366,25 +427,40 @@ function piecePicker(i) {
       const taken = room.players.find((p) => p.piece === k);
       return btn(
         "pick:" + i + ":" + k,
-        `<img src="art/${pieceImage(k)}.webp" alt="">${name}`,
+        `<img src="art/${pieceImage(k)}.webp?v=5" alt="">${name}`,
         "pieceOption" + (current ? " chosen" : ""),
         !!(room.code && taken && !taken.bot && !current),
       );
     })
     .join("");
+  if (isLoot()) {
+    pop("Customize hero", '<div id="editor"></div>');
+    dialog.classList.add("customizing");
+    customSeat = i;
+    const portraits = choices.replaceAll(
+      /data-a="pick:\d:(\d)"/g,
+      'data-piece="$1"',
+    );
+    customization = editor(
+      $("#editor"),
+      room.players[i],
+      heroOptions(i),
+      portraits,
+    );
+    return;
+  }
   pop(
-    isLoot() ? "Choose a hero" : "Choose a piece",
+    "Choose a piece",
     person(i) +
       '<div class="pieces">' +
       choices +
-      (isLoot()
-        ? "</div><small>All heroes start with equal power. Find new gear as you play.</small>"
-        : "</div><small>Each player has a different gold piece. The base matches your player color.</small>"),
+      "</div><small>Each player has a different gold piece. The base matches your player color.</small>",
   );
 }
 function seatPiece(i) {
   const k = room.players[i].piece;
-  const content = `<img src="art/${pieceImage(k)}.webp" alt="">${isLoot() ? loot.heroes[k] : pieceNames[k]}`;
+  const u = room.players[i];
+  const content = `<img src="${isLoot() ? portrait(u) : "art/piece" + k + ".webp"}" alt="">${isLoot() ? `<span>${loot.heroes[k]} · ${u.gender}<small>${room.edition === "Expanded" ? u.race + " " + u.role : "Hero"}</small></span>` : pieceNames[k]}`;
   return !room.code || me === i || (!me && room.players[i].bot)
     ? btn("choose:" + i, content, "pieceChoice")
     : '<div class="pieceChoice assigned">' + content + "</div>";
@@ -392,14 +468,15 @@ function seatPiece(i) {
 function lobby() {
   let { code, players, max } = room;
   main.innerHTML =
-    sky() +
+    (isLoot() ? '<div class="groveSky"></div>' : sky()) +
     `<div class="lobby"><div class="panel stack">
  <h2>${code ? "Game room" : "Local game"}</h2>
  ${code ? `<div class="between light"><span class="code">${code}</span>${btn("copy", "Copy invite", "link")}</div><p class="tip muted">Share the code with friends. Keep the host’s tab open during play.</p>` : '<p class="muted">Pass one device around or add computer opponents.</p>'}
+ ${isLoot() ? editionMenu() : ""}
  <div class="between"><h3>Players · ${players.length}/6</h3>${me ? "" : btn("addbot", "+ Computer", "link", players.length === 6)}</div>
  ${players.map((u, i) => `<div class="between">${person(i)}<div class="row">${seatPiece(i)}${!me && i ? btn("remove:" + i, icon("close"), "close") : ""}</div></div>`).join("")}
  ${code || players.length >= 6 ? "" : btn("add", "+ Add player", "light")}
- ${isLoot() ? `<p class="muted">First to level 7 wins.</p>${me ? "Waiting for host" : btn("start", "Enter dungeon", "btn primary", players.length < 2)}` : me ? `<p>Waiting for host · ${max} rounds</p>` : `<label>Game length<select id="rounds">${[6, 12, 24].map((n, i) => `<option value="${n}" ${max === n ? "selected" : ""}>${["Quick", "Standard", "Extended"][i]} · ${n} rounds</option>`).join("")}</select></label>${btn("start", "Start game", "btn primary", players.length < 2)}`}
+ ${isLoot() ? `<p class="muted">Tap a portrait to customize your hero. First to level 7 wins.</p>${me ? "Waiting for host" : btn("start", "Enter dungeon", "btn primary", players.length < 2)}` : me ? `<p>Waiting for host · ${max} rounds</p>` : `<label>Game length<select id="rounds">${[6, 12, 24].map((n, i) => `<option value="${n}" ${max === n ? "selected" : ""}>${["Quick", "Standard", "Extended"][i]} · ${n} rounds</option>`).join("")}</select></label>${btn("start", "Start game", "btn primary", players.length < 2)}`}
  </div></div>`;
 }
 function act(a) {
@@ -791,6 +868,7 @@ document.addEventListener("click", async (e) => {
     case "local":
       room = {
         game: selected,
+        edition: "Quick",
         players: [player(nickname()), player("Penny", true, 1)],
         max: 12,
       };
@@ -859,22 +937,53 @@ document.addEventListener("click", async (e) => {
       break;
     case "replace":
       if (room.players[i].offline) {
-        room.players[i] = player(
-          room.players[i].name,
-          true,
-          room.players[i].piece,
-        );
+        room.players[i] = { ...room.players[i], bot: true, offline: false };
         secrets[i] = null;
+        publish();
+      }
+      break;
+    case "catalog":
+      pop("Treasure cards", catalog());
+      $("#findCard").oninput = (e) =>
+        dialog
+          .querySelectorAll(".treasureRow")
+          .forEach(
+            (el) =>
+              (el.hidden = !el.textContent
+                .toLowerCase()
+                .includes(e.target.value.toLowerCase().trim())),
+          );
+      break;
+    case "edition":
+      if (!me && room && !room.s && isLoot() && loot.editions.includes(arg)) {
+        room.edition = arg;
         publish();
       }
       break;
     case "choose":
       if (!room.s) piecePicker(i);
       break;
+    case "saveHero": {
+      const u = room.players[customSeat];
+      if (!room.s && u && customization) {
+        const { avatar, piece, portrait } = customization.read();
+        const hero = {
+          gender: $("#hero-gender").value,
+          race: $("#hero-race")?.value || u.race,
+          role: $("#hero-role")?.value || u.role,
+          avatar,
+          portrait,
+        };
+        if (me) host?.send({ pick: piece, hero });
+        else changePiece(customSeat, piece, hero);
+      }
+      dialog.close();
+      break;
+    }
     case "pick": {
       const id = +a.split(":")[2];
       dialog.close();
-      if (!room.s) {
+      if (!room.s && !isLoot()) {
         if (me) host?.send({ pick: id });
         else changePiece(i, id);
       }
@@ -885,6 +994,9 @@ document.addEventListener("click", async (e) => {
         ? loot.start(
             room.players.length,
             room.players.map((u) => u.piece),
+            room.players.map((u) => u.gender),
+            room.edition,
+            room.players,
           )
         : start(room.players.length, room.max);
       publish();

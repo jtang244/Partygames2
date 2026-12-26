@@ -8,6 +8,10 @@ Open **Play now** to host a room, join one, or play on one device against friend
 
 Race to level 7. Kick down doors, fight monsters, share loot for help, hex a rival or flee. Open Loadout to drag and rotate your knight and manage weapons, helmets, armor and potions. Open Party to inspect other heroes. Equip and sell items before kicking or after the encounter. Use How to play for the full rules.
 
+The host picks Quick or Expanded in the lobby. Tap a hero portrait to edit face, hair, eyes, skin, details, build and headgear visibility. Save hero to apply it in this room. Visual changes do not modify stats. Gender affects item eligibility in both versions. In Expanded, select race and class for equipment and card effects.
+
+Quick uses three gear slots. Expanded uses the 70 treasures from the supplied sheet, including both copies of Instant Wall and Wishing Ring. Browse them in Card list. The sheet supplies treasures only. Door encounters, combat, curses, the six-sided roll, helper payments and level 7 victory follow Lootbound rules. Escape and dismissal effects resolve against a single foe. Other heroes with playable combat cards respond in turn. Hands are visible. Equipped items share stylized models by category.
+
 The animated dungeon requires WebGL 2. Players without WebGL can still use the controls and inventories with a static illustration. The game respects reduced motion preferences.
 
 ## City Tycoon

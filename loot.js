@@ -1,3 +1,12 @@
+import { genders } from "./cards.js?v=5";
+import {
+  expanded,
+  moveExpanded,
+  botExpanded,
+  score,
+  attack,
+  defense,
+} from "./adventure.js?v=5";
 export const heroes = ["Ember", "Frost", "Fern", "Honey", "Dusk", "Bloom"];
 export const slots = ["Weapon", "Helm", "Armor"];
 export const gear = [
@@ -11,9 +20,34 @@ export const gear = [
   ["Phoenix helm", "Storm horns", "Astral hood"],
   ["Dragon plate", "Sun mail", "Void armor"],
 ];
-export const itemName = (i) => gear[Math.floor(i / 3)][i % 3];
-export const slot = (i) => Math.floor(i / 3) % 3;
-export const bonus = (i) => 1 + Math.floor(i / 9);
+export { genders, roles, races, editions } from "./cards.js?v=5";
+// Each pair has the same slot and strength. Regular gear stays universal.
+const relics = [
+  ["Rift saber", "Solar axe"],
+  ["Comet crown", "Frost horns"],
+  ["Gale plate", "Flame mail"],
+];
+const items = gear
+  .flat()
+  .map((name, i) => ({
+    name,
+    slot: Math.floor(i / 3) % 3,
+    bonus: 1 + Math.floor(i / 9),
+  }));
+const firstRelic = items.length;
+relics.forEach((names, slot) =>
+  names.forEach((name, k) =>
+    items.push({ name, slot, bonus: 3, gender: genders[k] }),
+  ),
+);
+export const itemName = (i) => items[i].name;
+export const slot = (i) => items[i].slot;
+export const bonus = (i) => items[i].bonus;
+export const requirement = (i) => items[i].gender;
+export const canEquip = (hero, i) =>
+  !!items[i] && (!requirement(i) || requirement(i) === hero.gender);
+export const isUpgrade = (hero, i) =>
+  canEquip(hero, i) && bonus(i) > bonus(hero.worn[slot(i)]);
 export const monsters = [
   ["Moss Muncher", 0, "slime", "#63de85"],
   ["Fangberry", 1, "bat", "#ce62fe"],
@@ -23,13 +57,18 @@ export const monsters = [
   ["The Night Tax", 4, "bat", "#6571ff"],
   ["Crown Crusher", 5, "chest", "#933ebb"],
   ["Doom Bloom", 6, "cap", "#fa619d"],
+  ["Floating Nose", 4, "nose", "#ff9966"],
 ];
-export const power = (h) => h.level + h.worn.reduce((a, i) => a + bonus(i), 0);
-export const target = (s) => s.foe.base + (s.hex ? 2 : 0);
+export const power = (h) =>
+  h.equipment ? score(h) : h.level + h.worn.reduce((a, i) => a + bonus(i), 0);
+export const target = (s) =>
+  s.edition ? defense(s) : s.foe.base + (s.hex ? 2 : 0);
 export const strength = (s) =>
-  power(s.party[s.t]) +
-  (s.boost ? 3 : 0) +
-  (s.helper != null ? Math.ceil(power(s.party[s.helper]) / 2) : 0);
+  s.edition
+    ? attack(s)
+    : power(s.party[s.t]) +
+      (s.boost ? 3 : 0) +
+      (s.helper != null ? Math.ceil(power(s.party[s.helper]) / 2) : 0);
 export const actor = (s) => s.respond ?? s.t;
 const roll = (n) => Math.floor(Math.random() * n);
 const die = () => 1 + roll(6);
@@ -39,8 +78,14 @@ function note(s, msg) {
   s.log.length = Math.min(40, s.log.length);
   s.message = msg;
 }
-export function start(n, skins = []) {
-  return {
+export function start(
+  n,
+  skins = [],
+  choices = [],
+  edition = "Quick",
+  players = [],
+) {
+  const state = {
     kind: "loot",
     n,
     t: 0,
@@ -52,6 +97,7 @@ export function start(n, skins = []) {
     message: "Reach level 7 to claim the vault.",
     party: Array.from({ length: n }, (_, i) => ({
       level: 1,
+      gender: genders.includes(choices[i]) ? choices[i] : genders[i % 2],
       worn: [0, 1, 2].map((k) => 3 * k + (((skins[i] ?? i) + k) % 3)),
       bag: [],
       potions: 1,
@@ -61,6 +107,7 @@ export function start(n, skins = []) {
     respond: null,
     helper: null,
   };
+  return edition === "Expanded" ? expanded(state, players) : state;
 }
 function gain(s, p, i) {
   const h = s.party[p];
@@ -69,12 +116,14 @@ function gain(s, p, i) {
     return "2 gold";
   }
   h.bag.push(i);
-  return itemName(i);
+  return itemName(i) + (requirement(i) ? " (" + requirement(i) + " only)" : "");
 }
-function treasure(h) {
-  const tier = h.level >= 4 && roll(3) !== 0 ? 2 : 1;
+function treasure(h, level = h.level) {
+  const relic = roll(4) === 0;
+  const tier = relic || (level >= 4 && roll(3) !== 0) ? 2 : 1;
   const types = [0, 1, 2].filter((k) => bonus(h.worn[k]) <= tier);
-  return tier * 9 + 3 * (types.length ? pick(types) : roll(3)) + roll(3);
+  const k = types.length ? pick(types) : roll(3);
+  return relic ? firstRelic + 2 * k + roll(2) : tier * 9 + 3 * k + roll(3);
 }
 function encounter(s) {
   const h = s.party[s.t];
@@ -106,7 +155,7 @@ function harm(s) {
 }
 function next(s) {
   s.t = (s.t + 1) % s.n;
-  if (!s.t) s.round++;
+  if (!s.t && ++s.round % 3 === 0) s.party.forEach((u) => (u.hexes = 1));
   Object.assign(s, {
     phase: "door",
     foe: null,
@@ -117,12 +166,14 @@ function next(s) {
     boost: false,
     die: 0,
     result: null,
+    caught: false,
   });
-  if (s.round % 3 === 0) s.party[s.t].hexes = 1;
+
   s.message = "A sealed door awaits.";
 }
 export function move(s, a) {
   if (typeof a !== "string" || s.phase === "over") return false;
+  if (s.edition) return moveExpanded(s, a, monsters);
   const h = s.party[s.t],
     p = actor(s);
   const id = Number(a.split(":")[1]);
@@ -189,7 +240,7 @@ export function move(s, a) {
       h.level++;
       h.coins++;
       const recipient = s.helper ?? s.t;
-      const prize = gain(s, recipient, treasure(h));
+      const prize = gain(s, recipient, treasure(s.party[recipient], h.level));
       note(
         s,
         "Rolled " +
@@ -243,6 +294,7 @@ export function move(s, a) {
   ) {
     const item = h.bag[id];
     if (a.startsWith("wear")) {
+      if (!canEquip(h, item)) return false;
       const k = slot(item);
       h.bag[id] = h.worn[k];
       h.worn[k] = item;
@@ -267,6 +319,7 @@ export function move(s, a) {
   return true;
 }
 export function bot(s) {
+  if (s.edition) return botExpanded(s);
   const h = s.party[s.t];
   switch (s.phase) {
     case "reaction":
@@ -283,7 +336,7 @@ export function bot(s) {
     }
     case "door":
     case "end": {
-      const id = h.bag.findIndex((i) => bonus(i) > bonus(h.worn[slot(i)]));
+      const id = h.bag.findIndex((i) => isUpgrade(h, i));
       if (id >= 0) return "wear:" + id;
       if (h.bag.length) return "sell:0";
       if (h.coins >= 3 && !h.potions) return "brew";
