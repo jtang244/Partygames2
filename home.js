@@ -1,4 +1,12 @@
 const paths = {
+  board: "M3 3h18v18H3zM3 9h18M9 3v18m6-18v18M3 15h18",
+  focus: "M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0",
+  dice: "M6 3h12q3 0 3 3v12q0 3-3 3H6q-3 0-3-3V6q0-3 3-3M8 8h.3m7.7 0h.3M12 12h.3M8 16h.3m7.7 0h.3",
+  build: "M2 10l10-8 10 8M5 9v12h14V9M10 21v-7h4v7",
+  trade: "M3 7h17l-4-4m5 14H4l4 4M20 7l-4 4M4 17l4-4",
+  log: "M3 12a9 9 0 1 0 2-6l-2 3m0-6v6h6M12 7v5l3 2",
+  cash: "M2 5h20v14H2zM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0M5 12h.1m13.9 0h.1",
+
   people:
     "M14 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M16 4a3 3 0 0 1 0 6M17 14q5 1 5 6",
   time: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2",
@@ -38,26 +46,11 @@ export function sky() {
     .join("")}
  <svg class="balloon" viewBox="0 0 60 85"><path fill="#d48845" d="M23 69h14l-2 10H25Z"/><path fill="#ff5653" d="M24 65C-44 -19 104 -19 36 65Z"/><path fill="#fff3da" d="M26 65C-12 -18 72 -18 34 65Z"/><path fill="#ffae16" d="M29 65Q14 -32 31 65Z"/></svg></div>`;
 }
-const games = [
-  ["city", "City Tycoon", "2–6", "20–40"],
-  ["chess", "Chess", "2", "10–30"],
-  ["ludo", "Ludo", "2–4", "15–30"],
-  ["four", "Four in a Row", "2", "5–10"],
-  ["check", "Checkers", "2", "10–20"],
-  ["snakes", "Snakes & Ladders", "2–6", "10–20"],
-  ["dice", "Dice Yacht", "2–6", "10–20"],
-  ["flip", "Reversi", "2", "10–20"],
-];
 export function home() {
-  return `<div class="library"><section class="hero">${sky()}<div class="feature">${icon("star")}Featured game</div>
+  return `<div class="library"><section class="hero">${sky()}<div class="feature">${icon("star")}Property trading</div>
  <h1 class="logo">City <span>Tycoon</span></h1><img src="art/island.webp" alt="Miniature city board with skyscrapers, dice and pawns">
  <p class="tag">Buy blocks. Build towers. Own the city.</p>
  <div class="specs">${icon("people")}2–6 players<i></i>${icon("time")}20–40 min</div>
  <div class="row"><button class="btn primary" data-a="play">${icon("play")}Play now</button><button class="btn" data-a="help">${icon("help")}How to play</button></div></section>
- <h2>Game library <span>8</span></h2><div class="grid">${games
-   .map(([key, name, n, time], i) => {
-     let el = i ? "article" : "button";
-     return `<${el} class="card" ${i ? "" : 'data-a="play"'}><img src="art/${key}.webp" alt=""><strong class="badge ${i ? "" : "live"}">${i ? "Coming soon" : "Play now"}</strong><h3>${name}</h3><div class="details">${icon("people")}${n}<span>players</span> · ${icon("time")}${time} min</div></${el}>`;
-   })
-   .join("")}</div></div>`;
+ </div>`;
 }

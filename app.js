@@ -1,4 +1,4 @@
-import { home, sky, icon } from "./home.js";
+import { home, sky, icon } from "./home.js?v=2";
 import {
   start,
   move,
@@ -43,8 +43,7 @@ let sound = localStorage.sound !== "off",
   view,
   botTimer,
   connecting,
-  retry,
-  starting = false;
+  retry;
 function beep(freq = 460) {
   if (!sound || !window.AudioContext) return;
   audio ??= new AudioContext();
@@ -74,6 +73,14 @@ function pop(title, body) {
 }
 function bar() {
   $("header")?.remove();
+  if (room?.s) {
+    main.insertAdjacentHTML(
+      "beforebegin",
+      `<header class="playing"><div class="bar"><button class="back" data-a="leave" aria-label="Leave game">${icon("back")}</button><span class="roundNum">Round ${room.s.round} <small>/ ${room.s.max}</small></span><div class="row"><button aria-label="Toggle sound" data-a="sound">${icon(sound ? "sound" : "mute")}</button><button aria-label="Rules" data-a="help">${icon("help")}</button></div></div></header>`,
+    );
+    return;
+  }
+
   main.insertAdjacentHTML(
     "beforebegin",
     `<header><div class="bar"><button class="brand" data-a="${room ? "leave" : "home"}">${room ? icon("back") + "City Tycoon" : '<img src="die.svg" alt="">Boardly'}</button>
@@ -94,11 +101,11 @@ function help() {
   pop(
     "How to play",
     `<h3>City Tycoon</h3><p>Start with $750. Finish with the most cash and property value, or be the last player standing.</p>
- <div class="light tip">Player numbers match the colored pawns. Tap a space to inspect it. Use the arrow to rotate the board or switch to the overhead view.</div>
+ <div class="light tip">Swipe the dice up or tap Roll dice. Tap any space to inspect it. Open Full board and select a numbered marker for player assets. Close up follows the current pawn.</div>
  <p>Roll two dice to move clockwise. Collect $200 each time you pass Port. News brings surprises, transit costs $30, tax costs $100, and Expo and Park pay $100.</p>
  <p>Buy a vacant block or put it up for auction. Bidding rotates, and passing is final. Highest bid wins. If everyone passes, it stays vacant.</p>
- <p>Collect rent when rivals visit. Own all blocks of one color to double rent. Build up to three floors per block. Each floor adds another base rent.</p>
- <p>Before rolling or after resolving a landing, open Properties to build or Trade to offer a deal. One offer per turn. Rivals can accept or decline.</p>
+ <p>Collect rent when rivals visit. Own all blocks of one color to double rent. Build up to three houses per block. Each house adds another base rent.</p>
+ <p>Before rolling or after resolving a landing, open Build to add houses or Trade to offer a deal. One offer per turn. Rivals can accept or decline.</p>
  <p>Short on rent or fees? The bank sells your cheapest properties first for 70% of value. Unpaid debt eliminates you. Final wealth counts buildings and land at full list price.</p>${btn("close", "Got it", "btn blue")}`,
   );
 }
@@ -121,6 +128,11 @@ function disconnect() {
 function leave() {
   disconnect();
   clearTimeout(botTimer);
+  clearTimeout(arrivalTimer);
+  clearTimeout(landTimer);
+  throwing = false;
+  roller?.dispose();
+  roller = null;
   view?.dispose();
   view = null;
   room = null;
@@ -141,7 +153,7 @@ function fail(msg) {
   if (room && me) {
     pop(
       "Connection lost",
-      `<p>${esc(msg)}</p>${btn("again", "Reconnect", "btn primary")}${btn("exit", "Back to library")}`,
+      `<p>${esc(msg)}</p>${btn("again", "Reconnect", "btn primary")}${btn("exit", "Back to home")}`,
     );
     return;
   }
@@ -329,6 +341,50 @@ function canPlay() {
     q = actor(s);
   return s.phase !== "over" && !room.players[q].bot && (!room.code || me === q);
 }
+let arrivalTimer;
+let tab = "turn",
+  overview = false,
+  throwing = false,
+  roller,
+  landTimer,
+  previousActor;
+const tabs = [
+  ["turn", "dice", "Turn"],
+  ["build", "build", "Build"],
+  ["trade", "trade", "Trade"],
+  ["players", "people", "Players"],
+  ["log", "log", "History"],
+];
+function stage() {
+  tab = "turn";
+  overview = false;
+  previousActor = null;
+  main.innerHTML = `<div class="table">
+ <section class="arena"><div id="board"></div>
+ <div class="hud"></div>
+ <div class="throwZone" hidden><button class="toss" aria-label="Throw dice"></button></div>
+ </section>
+ <aside><div id="sheet"></div><nav aria-label="Game actions">${tabs.map(([id, image, title]) => btn("tab:" + id, icon(image) + title, "tab")).join("")}</nav></aside>
+ </div>`;
+  scrollTo(0, 0);
+  const stageRoot = $("#board");
+  Promise.all([import("./board.js?v=2"), import("./dice.js?v=2")]).then(
+    ([{ board }, { dice }]) => {
+      if (stageRoot !== $("#board")) return;
+      view = board(stageRoot, inspect);
+      roller = dice($(".throwZone"), () => {
+        if (canPlay() && !throwing && room.s.phase === "roll") {
+          beep(250);
+          act("roll");
+        }
+      });
+      if (!throwing) {
+        view.update(room.s, overview);
+        display();
+      }
+    },
+  );
+}
 function paint() {
   bar();
   clearTimeout(botTimer);
@@ -336,39 +392,147 @@ function paint() {
     lobby();
     return;
   }
-  if (!$("#board")) {
-    main.innerHTML =
-      sky() +
-      `<div class="table"><section><div class="between tools"><b id="round"></b><div class="row">${btn("log", "History", "mini")}${btn("rotate", icon("rotate"), "mini")}${btn("top", "Top view", "mini")}</div></div><div id="board"></div></section><aside class="panel stack"></aside></div>`;
-    scrollTo(0, 0);
-  }
+  const initial = !$("#board");
+  if (initial) stage();
   const s = room.s,
     q = actor(s),
     u = room.players[q];
-  const rollChanged = main.dataset.roll !== String(s.rolls);
+  const changed =
+    !initial && s.rolls > 0 && main.dataset.roll !== String(s.rolls);
   main.dataset.roll = s.rolls;
-  if (!view && !starting) {
-    starting = true;
-    import("./board.js").then(({ board }) => {
-      starting = false;
-      if (!$("#board")) return;
-      view = board($("#board"), inspect);
-      view.update(room.s);
-    });
-  } else view?.update(s);
-  $("#round").textContent = "Round " + s.round + " / " + s.max;
-  $("aside").innerHTML = controls();
-  if (rollChanged) {
-    $("aside").classList.add("rolling");
-    setTimeout(() => $("aside")?.classList.remove("rolling"), 650);
+  if (q !== previousActor || changed || s.bid || s.trade || s.phase === "over")
+    tab = "turn";
+  if (q !== previousActor && s.phase === "roll") overview = false;
+  previousActor = q;
+  const shouldAnimate =
+    changed &&
+    roller &&
+    !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (shouldAnimate) {
+    clearTimeout(landTimer);
+    throwing = true;
+    overview = false;
+    view.overview(false);
+    document.querySelector(".table").classList.add("throwing");
+    roller.set(false, s.dice);
+    $("#sheet").innerHTML = '<div class="result"><h3>Rolling…</h3></div>';
+    landTimer = setTimeout(() => {
+      roller.set(false);
+      view.update(room.s, overview);
+      const steps = s.dice[0] + s.dice[1];
+      $("#sheet").innerHTML =
+        `<div class="result"><h3>Rolled ${steps}</h3></div>`;
+      beep(710);
+      arrivalTimer = setTimeout(
+        () => {
+          throwing = false;
+          $(".table").classList.remove("throwing");
+          display();
+        },
+        Math.max(840, steps * 140),
+      );
+    }, 1030);
+  } else if (!throwing) {
+    view?.update(s, overview);
+    display();
+  } else if (!changed) {
+    clearTimeout(landTimer);
+    clearTimeout(arrivalTimer);
+    throwing = false;
+    $(".table").classList.remove("throwing");
+    view.update(s, overview);
+    display();
   }
   if (!me && u.bot && s.phase !== "over")
     botTimer = setTimeout(
       () => {
         if (move(s, bot(s))) publish();
       },
-      s.phase === "roll" ? 820 : 1350,
+      shouldAnimate ? 3200 : s.phase === "roll" ? 1150 : 1550,
     );
+}
+function summary(p) {
+  const s = room.s,
+    owned = deeds(s, p);
+  const houses = owned.reduce((n, i) => n + s.level[i], 0);
+  return `<div class="balance">${[
+    ["Cash", "$" + s.cash[p]],
+    ["Properties", owned.length],
+    ["Houses", houses],
+    ["Wealth", "$" + total(s, p)],
+  ]
+    .map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`)
+    .join("")}</div>`;
+}
+function propertyList(p) {
+  const s = room.s;
+  return (
+    deeds(s, p)
+      .map((i) =>
+        btn(
+          "lot:" + i,
+          `<i style="background:${district[group(i)]}"></i>${names[i]} <small>Rent $${rent(s, i)}</small><b>${icon("build")}${s.level[i]}/3</b>`,
+          "asset",
+        ),
+      )
+      .join("") || '<p class="muted">No properties yet.</p>'
+  );
+}
+function sheet() {
+  const { s, players } = room,
+    p = room.code ? me : actor(s);
+  if (tab === "turn" || s.phase === "over") return controls();
+  if (tab === "build")
+    return `<h3>My properties</h3>${summary(p)}${propertyList(p)}<small>Select a property to build up to three houses.</small>`;
+  if (tab === "players")
+    return `<h3>Players</h3>${players.map((u, j) => btn("portfolio:" + j, person(j) + `<small>${s.out[j] ? "Out" : names[s.pos[j]]}</small><b>$${s.cash[j]}</b>`, "asset")).join("")}`;
+  if (tab === "log")
+    return (
+      "<h3>History</h3>" +
+      s.log.map((v) => '<div class="entry">' + esc(v) + "</div>").join("")
+    );
+  const unavailable =
+    !canPlay() || s.bid || s.trade || s.out[p] || s.phase === "buy";
+  return `<h3>Trade</h3>${
+    unavailable
+      ? "<p>Offer a trade on your turn before rolling or after settling a landing.</p>"
+      : s.traded
+        ? "<p>You’ve already made an offer this turn.</p>"
+        : !s.own.some((v) => v >= 0)
+          ? "<p>Buy a property first, then trade for cash or another block.</p>"
+          : "<p>Choose a trading partner.</p>" +
+            alive(s)
+              .filter((j) => j !== p)
+              .map((j) =>
+                btn(
+                  "deal:" + j,
+                  person(j) +
+                    "<small>" +
+                    deeds(s, j).length +
+                    " properties</small>" +
+                    icon("trade"),
+                  "asset",
+                  !deeds(s, p).length && !deeds(s, j).length,
+                ),
+              )
+              .join("")
+  }`;
+}
+function display() {
+  const { s } = room,
+    q = actor(s);
+  const show =
+    tab === "turn" && s.phase === "roll" && !s.trade && canPlay() && !overview;
+  roller?.set(show);
+  $(".arena").classList.toggle("overview", overview);
+  $(".hud").innerHTML =
+    `<div class="between">${btn("portfolio:" + q, person(q) + "<strong>$" + s.cash[q] + "</strong>", "identity")}${btn("map", icon(overview ? "focus" : "board") + (overview ? "Close up" : "Full board"), "map")}</div>`;
+  $("#sheet").innerHTML = sheet();
+  $("#sheet").scrollTop = 0;
+  $(".table").classList.toggle("finished", s.phase === "over");
+  for (const b of document.querySelectorAll(".tab")) {
+    b.setAttribute("aria-pressed", String(b.dataset.a === "tab:" + tab));
+  }
 }
 function controls() {
   const { s, players } = room,
@@ -388,7 +552,7 @@ function controls() {
       .map((a) => esc(players[a].name))
       .join(
         " & ",
-      )} won!</h3>${ranking.map((a) => `<div class="between">${person(a)} $${total(s, a)}</div>`).join("")}${me ? "" : btn("start", "Play again", "btn primary")}${btn("exit", "Library")}`;
+      )} won!</h3>${ranking.map((a) => `<div class="between">${person(a)} $${total(s, a)}</div>`).join("")}${me ? "" : btn("start", "Play again", "btn primary")}${btn("exit", "Home")}`;
   }
   if (s.trade) {
     const { want, give, pay } = s.trade;
@@ -428,11 +592,19 @@ function controls() {
     players[q].offline && !me
       ? btn("replace:" + q, "Replace with computer", "btn blue")
       : `<div class="light">Waiting for ${esc(players[q].name)}…</div>`;
-  return `<div class="between"><h3>${s.bid ? "Bidder" : s.trade ? "Decision" : "Turn"}</h3>${person(q)}</div>
- <div class="light"><div class="between"><h3>${heading}</h3><div class="row">${s.dice.map((d) => `<span class="die">${"⚀⚁⚂⚃⚄⚅"[d - 1]}</span>`).join("")}</div></div><p class="tip muted">${esc(text)}</p></div>
- <div class="options">${can ? actions : waiting}</div>
- <div class="options">${btn("property", "Properties", "mini")}${btn("trade", "Trade", "mini", !can || s.bid || s.trade || s.traded || s.out[p] || s.phase === "buy" || !s.own.some((v) => v >= 0))}</div>
- <div class="roster">${players.map((u, j) => `<button class="score ${q === j ? "current" : ""}" data-a="portfolio:${j}">${person(j)}<small>${s.out[j] ? "Out" : "$" + s.cash[j]}</small></button>`).join("")}</div>`;
+  const ready = s.phase === "roll" && !s.bid && !s.trade;
+  if (ready) {
+    heading = can
+      ? room.code
+        ? "Your turn"
+        : esc(players[q].name) + "’s turn"
+      : esc(players[q].name) + "’s turn";
+    text =
+      can && !overview
+        ? "Swipe the dice up or tap to throw"
+        : names[i] + " · Round " + s.round;
+  }
+  return `<div class="turnRow"><div><h3>${heading}</h3><small>${esc(text)}</small></div>${!ready && s.dice.length ? `<div class="rolled">${s.dice.map((d) => `<span>${"⚀⚁⚂⚃⚄⚅"[d - 1]}</span>`).join("")}</div>` : ""}</div><div class="options">${can ? actions : waiting}</div>`;
 }
 function inspect(i) {
   const s = room.s,
@@ -440,26 +612,23 @@ function inspect(i) {
   pop(
     names[i],
     price(i)
-      ? `<div class="light" style="border-top:10px solid ${district[group(i)]}">${o === -1 ? "Vacant" : person(o)}<p>List price $${price(i)} · Rent $${rent(s, i)}</p><p>Floors ${s.level[i]}/3 ${full(s, i) ? "· Double rent" : ""}</p></div>${o === s.t && canPlay() && !s.trade && !s.bid && s.phase !== "buy" ? btn("do:build:" + i, "Build floor · $" + fee(i), "btn primary", s.level[i] >= 3 || s.cash[o] < fee(i)) : ""}`
+      ? `<div class="light" style="border-top:10px solid ${district[group(i)]}">${o === -1 ? "Vacant" : person(o)}<p>List price $${price(i)} · Rent $${rent(s, i)}</p><p>Houses ${s.level[i]}/3 ${full(s, i) ? "· Double rent" : ""}</p></div>${o === s.t && canPlay() && !s.trade && !s.bid && s.phase !== "buy" ? btn("do:build:" + i, "Build house · $" + fee(i), "btn primary", s.level[i] >= 3 || s.cash[o] < fee(i)) : ""}`
       : `<p>${names[i] === "News" ? "A surprise expense or windfall." : i === 0 ? "Collect $200 each lap." : i === 24 ? "Pay $100 tax." : i % 8 ? "Pay $30 transit fare." : "Collect $100."}</p>`,
   );
 }
 function portfolio(p) {
   const s = room.s;
   pop(
-    "Properties",
-    person(p) +
-      `<p>Cash $${s.cash[p]} · Wealth $${total(s, p)}</p>` +
-      (deeds(s, p)
-        .map((i) =>
-          btn(
-            "lot:" + i,
-            `${names[i]} · Rent $${rent(s, i)} · Floor ${s.level[i]}/3`,
-            "light",
-          ),
-        )
-        .join("") || "<p>No properties yet.</p>") +
-      "<small>Choose a property to inspect it or build on your turn.</small>",
+    "Player " + (p + 1),
+    '<div class="between">' +
+      person(p) +
+      "<small>" +
+      names[s.pos[p]] +
+      "</small></div>" +
+      summary(p) +
+      '<div class="holdings">' +
+      propertyList(p) +
+      "</div>",
   );
 }
 function trade(to) {
@@ -472,7 +641,7 @@ function trade(to) {
     deeds(s, q)
       .map(
         (i) =>
-          `<option value="${i}">${names[i]} · Floor ${s.level[i]}</option>`,
+          `<option value="${i}">${names[i]} · Houses ${s.level[i]}</option>`,
       )
       .join("");
   pop(
@@ -605,7 +774,10 @@ document.addEventListener("click", async (e) => {
       break;
     case "do":
       dialog.close();
-      act(a.slice(3));
+      if (!throwing) {
+        tab = a.startsWith("do:build:") ? "build" : "turn";
+        act(a.slice(3));
+      }
       break;
     case "lot":
       inspect(i);
@@ -633,22 +805,24 @@ document.addEventListener("click", async (e) => {
         break;
       }
       dialog.close();
+      tab = "turn";
       act(action);
       break;
     }
-    case "rotate":
-      view?.rotate();
+    case "map":
+      if (throwing) break;
+      overview = !overview;
+      view?.overview(overview);
+      tab = "turn";
+      display();
       break;
-    case "top":
-      view?.top();
-      e.target.textContent =
-        e.target.textContent === "Top view" ? "3D view" : "Top view";
+    case "tab":
+      if (throwing) break;
+      tab = arg;
+      display();
       break;
-    case "log":
-      pop(
-        "Game history",
-        room.s.log.map((v) => "<p>" + esc(v) + "</p>").join(""),
-      );
+    case "deal":
+      trade(i);
       break;
   }
 });
