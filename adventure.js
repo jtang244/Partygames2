@@ -1,4 +1,13 @@
 import {
+  doors,
+  doorPack,
+  monsters,
+  monsterPower,
+  hunts,
+  curses,
+  caches,
+} from "./doors.js?v=8";
+import {
   cards,
   blocked,
   cardPower,
@@ -6,7 +15,7 @@ import {
   genders,
   traitTypes,
   traitSlot,
-} from "./cards.js?v=7";
+} from "./cards.js?v=8";
 
 // The player owning a turn can differ from the fighter after a transfer.
 export const score = (h) => h.level + equipmentPower(h);
@@ -66,6 +75,11 @@ function reset(s) {
     result: null,
     caught: false,
     curse: null,
+    opened: null,
+    lastLoot: null,
+    lootSeat: null,
+    lootRev: null,
+    openedRev: null,
     heroBonus: 0,
     foeBonus: 0,
     double: false,
@@ -78,21 +92,39 @@ function reset(s) {
     fx: null,
   });
 }
-function drawTrait(s, h) {
-  const eligible = (name) =>
-    !h.traits.includes(name) && h[traitSlot(name)] !== name;
-  if (!s.traitDeck.some(eligible)) {
-    s.traitDeck = shuffle([...s.traitDeck, ...s.traitDiscard.splice(0)]);
-  }
-  const index = s.traitDeck.findIndex(eligible);
-  if (index < 0) return;
-  const [name] = s.traitDeck.splice(index, 1);
-  h.traits.push(name);
+function nextDoor(s) {
+  if (!s.doorDeck.length) s.doorDeck = shuffle(s.doorDiscard.splice(0));
+  return s.doorDeck.pop();
+}
+function takeDoor(s, p) {
+  const name = nextDoor(s);
+  if (name) s.party[p].doors.push(name);
   return name;
 }
+// The host keeps draw order and private hands out of guest updates.
+export function seatState(s, seat) {
+  if (!s?.edition) return s;
+  return {
+    ...s,
+    deck: [],
+    doorDeck: [],
+    treasuresLeft: s.deck.length,
+    lastLoot: s.lootSeat === seat ? s.lastLoot : null,
+    party: s.party.map((h, i) =>
+      i === seat
+        ? h
+        : {
+            ...h,
+            hand: [],
+            doors: [],
+            hiddenCount: h.hand.length + h.doors.length,
+          },
+    ),
+  };
+}
 export function expanded(s) {
-  s.traitDeck = shuffle([...traitTypes, ...traitTypes, ...traitTypes]);
-  s.traitDiscard = [];
+  s.doorDeck = shuffle(doorPack());
+  s.doorDiscard = [];
   s.edition = "Expanded";
   s.deck = shuffle(cards.map((_, i) => i));
   s.discard = [];
@@ -102,14 +134,13 @@ export function expanded(s) {
     Object.assign(h, {
       role: "Classless",
       race: "Human",
-      traits: [],
+      doors: [],
       hand: [],
       equipment: [],
       gold: 0,
     });
     draw(s, i, 4);
-    drawTrait(s, h);
-    drawTrait(s, h);
+    for (let j = 0; j < 4; j++) takeDoor(s, i);
   });
   return s;
 }
@@ -137,15 +168,32 @@ function spend(s, p, id) {
   }
   s.discard.push(id);
 }
-const cursetext = [
-  "Mirror mist swaps your hero’s gender.",
-  "Pocket leak costs up to 300 gold pieces.",
-  "Cold forge puts your strongest item back into your hand.",
-  "Dry spell costs a power potion.",
-];
+function cast(s, card, target, kicked = false) {
+  const { name, id } = card;
+  s.doorDiscard.push(name);
+  if (kicked && s.party[target].equipment.includes(35)) {
+    s.phase = "cache";
+    note(s, "Sandals blocked " + name + ".");
+    return;
+  }
+  s.curse = { id, target, resume: kicked ? "cache" : s.phase };
+  s.queue = Array.from({ length: s.n }, (_, i) => (target + i) % s.n).filter(
+    (i) => plays(s, i, "curse").length,
+  );
+  note(s, name + " on " + who(target) + ". " + curses[id][1]);
+  nextResponse(s, "curse");
+}
+function endCurse(s, msg) {
+  s.phase = s.curse.resume;
+  s.curse = null;
+  s.respond = null;
+  s.queue = [];
+  note(s, msg);
+}
 function curse(s) {
-  const h = s.party[s.t];
-  switch (s.curse) {
+  const { id, target } = s.curse;
+  const h = s.party[target];
+  switch (id) {
     case 0:
       h.gender = h.gender === genders[0] ? genders[1] : genders[0];
       tidy(h);
@@ -167,8 +215,7 @@ function curse(s) {
       h.potions = Math.max(0, h.potions - 1);
       break;
   }
-  s.phase = "cache";
-  note(s, cursetext[s.curse] + " Take treasure or hunt.");
+  endCurse(s, who(target) + " · " + curses[id][0] + " · " + curses[id][1]);
 }
 function nextResponse(s, phase) {
   s.respond = s.queue.shift() ?? null;
@@ -180,10 +227,9 @@ export const mayHex = (s, p) =>
   s.round > 1 && p === (s.t + 1) % s.n && !!s.party[p].hexes;
 const others = (s) =>
   Array.from({ length: s.n - 1 }, (_, i) => (s.t + 1 + i) % s.n);
-function challenge(s, monsters) {
-  const h = s.party[s.t],
-    id = roll(s.round === 1 ? 4 : monsters.length);
-  s.foe = { id, base: 3 + Math.floor(h.level * 1.65) + monsters[id][1] };
+function challenge(s, card) {
+  const { id, name } = card;
+  s.foe = { id, card: name, base: monsterPower(s.party[s.t], id) };
   s.queue = others(s).filter(
     (p) => mayHex(s, p) || plays(s, p, "reaction").length,
   );
@@ -192,11 +238,19 @@ function challenge(s, monsters) {
 }
 function finish(s, result, msg, fx) {
   s.respond = null;
+  if (s.foe?.card) {
+    s.doorDiscard.push(s.foe.card);
+    delete s.foe.card;
+  }
   s.result = result;
   s.phase = "end";
   s.fx = fx;
   s.combatDone = !!s.foe;
-  if (s.transferred && s.party[s.t].level < s.max) s.t = s.owner;
+  if (s.transferred && s.party[s.t].level < s.max) {
+    s.t = s.owner;
+    s.transferred = false;
+    s.phase = "returnLoot";
+  }
   note(s, msg);
 }
 function win(s, msg) {
@@ -277,8 +331,9 @@ const camp = (phase) => ["door", "end"].includes(phase);
 export const traitWindow = (phase) => camp(phase) || phase === "cache";
 export function traitActions(h) {
   const actions = [];
-  for (const name of h.traits) {
+  for (const name of h.doors.filter((n) => traitTypes.includes(n))) {
     const current = h[traitSlot(name)];
+    if (current === name) continue;
     actions.push({
       name,
       action: "playTrait:" + name,
@@ -294,8 +349,8 @@ export function traitActions(h) {
 function useTrait(s, h, { name, action }) {
   const slot = traitSlot(name);
   const playing = action.startsWith("playTrait:");
-  if (traitTypes.includes(h[slot])) s.traitDiscard.push(h[slot]);
-  if (playing) remove(h.traits, name);
+  if (traitTypes.includes(h[slot])) s.doorDiscard.push(h[slot]);
+  if (playing) remove(h.doors, name);
   h[slot] = playing ? name : slot === "role" ? "Classless" : "Human";
   tidy(h);
   if (slot === "role") s.fx = "equip";
@@ -324,9 +379,12 @@ export function plays(s, p = s.respond ?? s.t, phase = s.phase) {
       if (worn) add(id, "Remove");
       else {
         if (c.gear && !blocked(h, [...h.equipment, id])) add(id, "Equip");
-        if (id === 44)
+        if (id === 44) {
           for (const target of s.discard)
             add(id, "Recover " + cards[target].name, target);
+          for (const name of new Set(s.doorDiscard))
+            add(id, "Recover " + name, "door-" + name);
+        }
         if (id >= 63 && h.level < s.max - 1) {
           if (id === 63)
             s.party.forEach((u, i) => {
@@ -404,9 +462,7 @@ function use(s, choice) {
     s.forced = true;
   } else if (id === 38 || id === 39) {
     spend(s, k, id);
-    s.respond = null;
-    s.phase = "cache";
-    note(s, who(k) + " cancelled the curse. Take treasure or hunt.");
+    endCurse(s, who(k) + " cancelled the curse.");
     return;
   } else {
     spend(s, p, id);
@@ -414,6 +470,13 @@ function use(s, choice) {
       h.level++;
       if (id === 63) s.party[k].level--;
     } else if (id === 44) {
+      if (arg.startsWith("door-")) {
+        const name = arg.slice(5);
+        remove(s.doorDiscard, name);
+        h.doors.push(name);
+        note(s, msg + ".");
+        return;
+      }
       remove(s.discard, k);
       if (k === 62) {
         const reward = draw(s, p, 3);
@@ -434,7 +497,14 @@ function use(s, choice) {
       s.die = k;
       resolve(s);
       return;
-    } else if (id === 43 || id === 55 || id === 59) {
+    } else if (id === 59) {
+      s.respond = null;
+      s.queue = [];
+      s.phase = "peace";
+      s.fx = "equip";
+      note(s, "The monster left without treasure.");
+      return;
+    } else if (id === 43 || id === 55) {
       finish(
         s,
         "loot",
@@ -470,7 +540,47 @@ function use(s, choice) {
   }
   note(s, msg + ".");
 }
-export function moveExpanded(s, a, monsters) {
+function collect(s, card) {
+  const [name, text, field, n] = caches[card.id];
+  s.party[s.t][field] += n;
+  s.doorDiscard.push(name);
+  note(s, name + " · " + text);
+}
+function kick(s) {
+  const name = nextDoor(s);
+  s.phase = "cache";
+  s.opened = name ?? null;
+  if (!name) {
+    note(s, "No Door cards left.");
+    return;
+  }
+  const card = doors[name];
+  if (card.type === "Monster") challenge(s, card);
+  else if (card.type === "Curse") cast(s, card, s.t, true);
+  else if (card.type === "Cache") collect(s, card);
+  else {
+    s.openedRev = s.rev + 1;
+    s.party[s.t].doors.push(name);
+    note(s, card.type + " · " + name + " added to hand.");
+  }
+}
+function lootRoom(s) {
+  const p = s.t;
+  s.lootSeat = p;
+  s.lootRev = s.rev + 1;
+  s.lastLoot = takeDoor(s, p) ?? null;
+  if (!s.lastLoot) s.party[p].coins++;
+  finish(
+    s,
+    "loot",
+    who(p) +
+      (s.lastLoot
+        ? " drew a Door card."
+        : " found 1 gold. The Door deck is empty."),
+    "equip",
+  );
+}
+export function moveExpanded(s, a) {
   const p = s.respond ?? s.t,
     h = s.party[p],
     phase = s.phase;
@@ -480,38 +590,41 @@ export function moveExpanded(s, a, monsters) {
   s.fx = null;
   const trait =
     traitWindow(phase) && traitActions(h).find((x) => x.action === a);
+  const [, held, target] = a.split(":");
+  const card = h.doors.includes(held) ? doors[held] : null;
   if (trait) useTrait(s, h, trait);
   else if (choice) use(s, choice);
   else if (is("door", "kick")) {
-    const event = roll(10);
-    if (s.round > 1 && event === 0) {
-      s.curse = roll(cursetext.length);
-      if (h.equipment.includes(35)) {
-        s.phase = "cache";
-        note(s, "Sandals blocked the curse. Take treasure or hunt.");
-      } else {
-        s.queue = [p, ...others(s)].filter((i) => plays(s, i, "curse").length);
-        note(s, who(p) + " · " + cursetext[s.curse]);
-        nextResponse(s, "curse");
-      }
-    } else if (s.round > 1 && event === 1) {
-      s.phase = "cache";
-      h.coins += 2;
-      note(s, "Found 2 gold. Take treasure or hunt.");
-    } else if (s.round > 1 && (event === 2 || event === 3)) {
-      const name = drawTrait(s, h);
-      if (name) {
-        s.phase = "cache";
-        note(s, "Drew " + name + ". Play it in Loadout.");
-      } else challenge(s, monsters);
-    } else challenge(s, monsters);
+    kick(s);
     s.fx = "kick";
   } else if (is("curse", "pass")) nextResponse(s, "curse");
-  else if (is("cache", "hunt")) {
-    challenge(s, monsters);
+  else if (
+    traitWindow(phase) &&
+    card?.type === "Curse" &&
+    /^cast:[^:]+:[0-5]$/.test(a) &&
+    +target < s.n
+  ) {
+    remove(h.doors, held);
+    cast(s, card, +target);
+  } else if (
+    traitWindow(phase) &&
+    card?.type === "Cache" &&
+    a === "collect:" + held
+  ) {
+    remove(h.doors, held);
+    collect(s, card);
+  } else if (is("cache", "hunt:" + held) && card?.type === "Monster") {
+    remove(h.doors, held);
+    challenge(s, card);
     s.fx = "summon";
-  } else if (is("cache", "take"))
-    finish(s, "loot", "Found " + draw(s, p) + ".", "equip");
+  } else if (
+    is("cache", "take") ||
+    is("peace", "take") ||
+    is("returnLoot", "take")
+  )
+    lootRoom(s);
+  else if (is("returnLoot", "skip")) s.phase = "end";
+  else if (is("peace", "skip")) finish(s, "peace", "The monster left.", null);
   else if (is("reaction", "pass") || (is("reaction", "hex") && mayHex(s, p))) {
     if (a === "hex") {
       s.hex = true;
@@ -583,11 +696,17 @@ export function botExpanded(s) {
     h = s.party[p],
     opts = plays(s);
   if (traitWindow(s.phase)) {
-    const trait = h.traits.find(
-      (name) =>
-        !traitTypes.includes(h[traitSlot(name)]) &&
-        !blocked({ ...h, [traitSlot(name)]: name }, h.equipment),
-    );
+    const cache = h.doors.find((name) => doors[name].type === "Cache");
+    if (cache) return "collect:" + cache;
+    const curse = h.doors.find((name) => doors[name].type === "Curse");
+    if (curse) return "cast:" + curse + ":" + ((p + 1) % s.n);
+    const trait = h.doors
+      .filter((name) => traitTypes.includes(name))
+      .find(
+        (name) =>
+          !traitTypes.includes(h[traitSlot(name)]) &&
+          !blocked({ ...h, [traitSlot(name)]: name }, h.equipment),
+      );
     if (trait) return "playTrait:" + trait;
   }
   if (camp(s.phase)) {
@@ -603,7 +722,11 @@ export function botExpanded(s) {
     if (sell) return sell.action;
     return s.phase === "door" ? "kick" : "end";
   }
-  if (s.phase === "cache") return "hunt";
+  if (s.phase === "cache") {
+    const name = hunts(h)[0];
+    return name ? "hunt:" + name : "take";
+  }
+  if (s.phase === "peace" || s.phase === "returnLoot") return "take";
   if (s.phase === "die") return "card:42:6";
   if (s.phase === "reaction")
     return mayHex(s, p)

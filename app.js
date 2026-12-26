@@ -1,15 +1,16 @@
+import { seatState } from "./adventure.js?v=8";
 import {
   paints,
   editor,
   appearance,
   portrait,
   safePortrait,
-} from "./avatar.js?v=7";
-import { catalog } from "./catalog.js?v=7";
-import * as loot from "./loot.js?v=7";
-import { dungeon, instructions } from "./dungeon.js?v=7";
+} from "./avatar.js?v=8";
+import { catalog } from "./catalog.js?v=8";
+import * as loot from "./loot.js?v=8";
+import { dungeon, instructions } from "./dungeon.js?v=8";
 import { pieceNames, walkTime, throwTime } from "./motion.js?v=3";
-import { home, sky, icon } from "./home.js?v=7";
+import { home, sky, icon } from "./home.js?v=8";
 import {
   start,
   move as cityMove,
@@ -360,7 +361,11 @@ function network(code, name) {
 }
 function publish() {
   connections.forEach((c, i) => {
-    if (c?.open) c.send({ room, seat: i });
+    if (c?.open)
+      c.send({
+        room: room.s?.edition ? { ...room, s: seatState(room.s, i) } : room,
+        seat: i,
+      });
   });
   paint();
 }
@@ -408,7 +413,7 @@ function editionMenu() {
   const expanded = room.edition === "Expanded";
   return `<div class="edition"><div class="between"><h3>Game version</h3>${btn("catalog", "Card list", "link")}</div>
  ${me ? `<b>${room.edition} · Host’s choice</b>` : `<div class="versionTabs">${loot.editions.map((v) => `<button data-a="edition:${v}" aria-pressed="${v === room.edition}">${v}</button>`).join("")}</div>`}
- <small>${expanded ? "70 treasures · Classes, races and curses" : "Fast turns · Three gear slots and potions"}</small></div>`;
+ <small>${expanded ? "Mixed doors · 70 treasures" : "Fast turns · Three gear slots and potions"}</small></div>`;
 }
 function piecePicker(i) {
   if (isLoot()) {

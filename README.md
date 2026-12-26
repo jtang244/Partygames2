@@ -10,9 +10,15 @@ Race to level 7. Kick down doors, fight monsters, share loot for help, hex a riv
 
 Tap your lobby portrait to start with the Male or Female preset, then customize your face, hair, eyes, skin, details and build. Choose a color for your scarf and trim. Tap Save hero to apply your choices in this room. Gender affects item eligibility in both versions.
 
-Everyone starts as a classless human. Quick keeps that setup and gives everyone the same starter equipment. Expanded deals two random class or race cards alongside four treasures. There are three copies each of Warrior, Wizard, Thief, Cleric, Elf, Dwarf and Halfling. From round two, some doors give you another card. In Loadout, play a card before kicking, at a cache or after an encounter. You can have one class and one race in play. Replacing a card discards the old one. Discarding a class or race restores the default. Incompatible gear returns to your hand. Only changing your class changes your outfit. Armor and helmets still affect your stats. Equipping a weapon can change what you hold.
+Everyone starts as a classless human. Quick uses three gear slots and the same starter equipment for everyone.
 
-Quick uses three gear slots. Expanded uses the 70 treasures from the supplied sheet, including both copies of Instant Wall and Wishing Ring. Browse them in Card list. The sheet supplies treasures only. Door encounters, combat, curses, the six-sided roll, helper payments and level 7 victory follow Lootbound rules. Escape and dismissal effects resolve against a single foe. Other heroes with playable combat cards respond in turn. Hands are visible. Weapons share stylized models by category.
+Expanded deals four random Door cards and four treasures. The Door deck contains 36 monsters, 12 curses, nine supply caches, 12 classes and nine races. No opening hand guarantees a class or race. Open a door to face a monster, suffer a curse, collect supplies or take a class or race into your hand. Without a fight, you can loot one face-down Door card or hunt a monster from your hand.
+
+In Loadout, play a class or race, use a cache or cast a curse before opening a door, after a peaceful door or at the end of your turn. You can have one class and one race in play. Replacing a card discards the old one. Discarding a class or race restores the default. Incompatible gear returns to your hand. Only changing your class changes your outfit. Armor and helmets still affect stats. Equipping a weapon can change what you hold.
+
+Expanded uses the 70 treasures from the supplied sheet, including both copies of Instant Wall and Wishing Ring. Browse both decks in Card list. Door encounters, combat, curses, the six-sided roll, helper payments and level 7 victory follow Lootbound rules. Escape and dismissal effects resolve against a single foe. Other heroes with playable combat cards respond in turn. Weapons share stylized models by category.
+
+Party shows each hero’s active cards and hand size. The host runs the game and sends each guest their own hand. The host device holds the full game state. On a shared device, pass the phone to the acting player before opening Loadout.
 
 The animated dungeon requires WebGL 2. Players without WebGL can still use the controls and inventories with a static illustration. The game respects reduced motion preferences.
 

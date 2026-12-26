@@ -157,7 +157,7 @@ export const cards = [
   use(
     "Transferral Potion",
     300,
-    "Choose a new fighter. They keep any rewards, then the original turn resumes.",
+    "Choose a new fighter. They keep the rewards. The original player may then loot the room.",
   ),
   use(
     "Friendship Potion",

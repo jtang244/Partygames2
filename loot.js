@@ -1,4 +1,4 @@
-import { genders } from "./cards.js?v=7";
+import { genders } from "./cards.js?v=8";
 import {
   expanded,
   moveExpanded,
@@ -6,7 +6,7 @@ import {
   score,
   attack,
   defense,
-} from "./adventure.js?v=7";
+} from "./adventure.js?v=8";
 export const heroes = ["Red", "Blue", "Green", "Orange", "Purple", "Pink"];
 export const slots = ["Weapon", "Helm", "Armor"];
 export const gear = [
@@ -20,7 +20,7 @@ export const gear = [
   ["Phoenix helm", "Storm horns", "Astral hood"],
   ["Dragon plate", "Sun mail", "Void armor"],
 ];
-export { genders, roles, races, editions } from "./cards.js?v=7";
+export { genders, roles, races, editions } from "./cards.js?v=8";
 // Each pair has the same slot and strength. Regular gear stays universal.
 const relics = [
   ["Rift saber", "Solar axe"],
@@ -46,17 +46,8 @@ export const canEquip = (hero, i) =>
   !!items[i] && (!requirement(i) || requirement(i) === hero.gender);
 export const isUpgrade = (hero, i) =>
   canEquip(hero, i) && bonus(i) > bonus(hero.worn[slot(i)]);
-export const monsters = [
-  ["Moss Muncher", 0, "slime", "#63de85"],
-  ["Fangberry", 1, "bat", "#ce62fe"],
-  ["The Grabbag", 2, "chest", "#da6748"],
-  ["Spore Lord", 2, "cap", "#fe484e"],
-  ["Glacier Gulp", 3, "slime", "#41cafa"],
-  ["The Night Tax", 4, "bat", "#6571ff"],
-  ["Crown Crusher", 5, "chest", "#933ebb"],
-  ["Doom Bloom", 6, "cap", "#fa619d"],
-  ["Floating Nose", 4, "nose", "#ff9966"],
-];
+export { monsters } from "./doors.js?v=8";
+import { monsters } from "./doors.js?v=8";
 export const power = (h) =>
   h.equipment ? score(h) : h.level + h.worn.reduce((a, i) => a + bonus(i), 0);
 export const target = (s) =>
@@ -167,7 +158,7 @@ function next(s) {
 }
 export function move(s, a) {
   if (typeof a !== "string" || s.phase === "over") return false;
-  if (s.edition) return moveExpanded(s, a, monsters);
+  if (s.edition) return moveExpanded(s,a);
   const h = s.party[s.t],
     p = actor(s);
   const id = Number(a.split(":")[1]);

@@ -161,7 +161,7 @@ export function editor(root, user, choices) {
     update();
   };
   update();
-  import("./vault.js?v=7")
+  import("./vault.js?v=8")
     .then(({ vault }) => {
       if (disposed) return;
       view = vault(stage, { editing: true });

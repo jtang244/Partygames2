@@ -13,13 +13,29 @@ import {
   isUpgrade,
   monsters,
 } from "./loot.js";
-import { plays } from "./adventure.js";
+import { doorPack } from "./doors.js";
+import { plays, seatState } from "./adventure.js";
 function state(...hands) {
   const s = start(hands.length, [], [], "Expanded");
   s.party.forEach((h, i) => (h.hand = hands[i]));
   s.deck = cards.map((_, i) => i).filter((i) => !hands.flat().includes(i));
   s.discard = [];
+  s.doorDeck = doorPack();
+  for (const h of s.party) h.doors = [];
+
   return s;
+}
+function arrange(s, ...names) {
+  for (const name of names.reverse()) {
+    const i = s.doorDeck.indexOf(name);
+    assert(i >= 0, name);
+    s.doorDeck.splice(i, 1);
+    s.doorDeck.push(name);
+  }
+}
+function deal(s, p, ...names) {
+  arrange(s, ...names);
+  for (const _ of names) s.party[p].doors.push(s.doorDeck.pop());
 }
 function run(s, ...actions) {
   for (const action of actions)
@@ -45,17 +61,16 @@ function combat(s, base = 5) {
   return s;
 }
 function totalCards(s) {
-  const traits = [
-    ...s.traitDeck,
-    ...s.traitDiscard,
-    ...s.party.flatMap((h) =>
-      [...h.traits, h.role, h.race].filter((name) => traitTypes.includes(name)),
-    ),
+  const allDoors = [
+    ...s.doorDeck,
+    ...s.doorDiscard,
+    ...s.party.flatMap((h) => [
+      ...h.doors,
+      ...[h.role, h.race].filter((name) => traitTypes.includes(name)),
+    ]),
   ];
-  assert.deepEqual(
-    traits.sort(),
-    [...traitTypes, ...traitTypes, ...traitTypes].sort(),
-  );
+  if (s.foe?.card) allDoors.push(s.foe.card);
+  assert.deepEqual(allDoors.sort(), doorPack().sort());
   totalTreasures(s);
 }
 function totalTreasures(s) {
@@ -131,6 +146,7 @@ test("Gender, hands, headgear, Big items, Elf helmet and Hireling exception", ()
 test("Curse changes equipped gender and rings may be passed in sequence", () => {
   const s = state([24], [38], [39]);
   s.round = 2;
+  arrange(s, "Mirror Mist");
   rng(0, () => run(s, "card:24", "kick"));
   assert.equal(actor(s), 1);
   invalid(s, "card:39:2");
@@ -140,11 +156,13 @@ test("Curse changes equipped gender and rings may be passed in sequence", () => 
   assert.equal(s.party[0].gender, "Male");
   const t = state([24], []);
   t.round = 2;
+  arrange(t, "Mirror Mist");
   rng(0, () => run(t, "card:24", "kick"));
   assert.equal(t.party[0].gender, "Female");
   assert.deepEqual(t.party[0].hand, [24]);
   const u = state([35], []);
   u.round = 2;
+  arrange(u, "Mirror Mist");
   rng(0, () => run(u, "card:35", "kick"));
   assert.equal(u.party[0].gender, "Male");
 });
@@ -205,12 +223,16 @@ test("Transfer awards the new fighter then returns the turn to the original seat
   run(s, "fight");
   assert.equal(s.party[2].level, 2);
   assert.equal(actor(s), 0);
+  assert.equal(s.phase, "returnLoot");
+  run(s, "take");
+  assert.equal(s.party[0].doors.length, 1);
+  assert.equal(s.party[2].doors.length, 0);
   run(s, "end");
   assert.equal(actor(s), 1);
   totalTreasures(s);
 });
-test("Lamp, Polymorph and Friendship give treasure without a combat level", () => {
-  for (const id of [43, 55, 59]) {
+test("Lamp and Polymorph give treasure without a combat level", () => {
+  for (const id of [43, 55]) {
     const s = combat(state([id], []));
     run(s, "card:" + id);
     assert.equal(s.party[0].level, 1);
@@ -226,8 +248,7 @@ test("Wand and Hoard recover exact cards including matching copies", () => {
   const t = state([44], []);
   t.deck.splice(t.deck.indexOf(62), 1);
   t.deck.push(62);
-  t.phase = "cache";
-  run(t, "take", "card:44:62");
+  run(combat(t, 1), "fight", "card:44:62");
   assert.equal(t.party[0].hand.length, 6);
   totalCards(t);
 });
@@ -267,7 +288,7 @@ test("Hex refresh happens simultaneously when the third round starts", () => {
     assert(s.party.every((h) => h.hexes === 1));
   }
 });
-test("Expanded games preserve all 70 cards, legal loadouts and valid actions across 2–6 players", () => {
+test("Expanded games preserve both complete decks, legal loadouts and valid actions across 2–6 players", () => {
   for (let n = 2; n <= 6; n++)
     for (let i = 0; i < 10; i++) {
       const s = start(n, [], [], "Expanded");
@@ -285,17 +306,20 @@ test("Expanded games preserve all 70 cards, legal loadouts and valid actions acr
 
 import { appearance, safePortrait } from "./avatar.js";
 test("Lobby options cannot grant a class or race, and only held cards are playable", () => {
-  const s = start(6, [], [], "Expanded", [{ role: "Wizard", race: "Elf" }]);
+  let s = start(6, [], [], "Expanded", [{ role: "Wizard", race: "Elf" }]);
   for (const h of s.party) {
     assert.equal(h.race, "Human");
     assert.equal(h.role, "Classless");
-    assert.equal(new Set(h.traits).size, 2);
+    assert.equal(h.doors.length, 4);
     assert.equal(blocked(h, [17]), "Wizard only");
   }
-  const first = s.party[0].traits[0];
+  totalCards(s);
+  const first = "Elf";
+  s = state([], []);
+  deal(s, 0, first);
   invalid(
     s,
-    "playTrait:" + traitTypes.find((name) => !s.party[0].traits.includes(name)),
+    "playTrait:" + traitTypes.find((name) => !s.party[0].doors.includes(name)),
   );
   invalid(s, "playTrait:Human");
   invalid(s, "dropTrait:Wizard");
@@ -310,11 +334,11 @@ test("Lobby options cannot grant a class or race, and only held cards are playab
 test("Playing, replacing and dropping class and race cards updates legal gear", () => {
   const s = state([17, 26, 10], []),
     h = s.party[0];
-  h.traits = ["Elf", "Wizard", "Thief", "Dwarf"];
+  deal(s, 0, "Elf", "Wizard", "Thief", "Dwarf");
   run(s, "playTrait:Elf", "playTrait:Wizard", "card:17", "card:26", "card:10");
   assert.equal(h.role, "Wizard");
   assert.equal(h.race, "Elf");
-  assert.equal(s.traitDiscard.length, 0);
+  assert.equal(s.doorDiscard.length, 0);
   run(s, "playTrait:Thief");
   assert.equal(h.role, "Thief");
   assert.equal(h.race, "Elf");
@@ -326,22 +350,104 @@ test("Playing, replacing and dropping class and race cards updates legal gear", 
   run(s, "dropTrait:Dwarf", "dropTrait:Thief");
   assert.equal(h.race, "Human");
   assert.equal(h.role, "Classless");
-  assert.deepEqual(s.traitDiscard, ["Wizard", "Elf", "Dwarf", "Thief"]);
+  assert.deepEqual(s.doorDiscard, ["Wizard", "Elf", "Dwarf", "Thief"]);
   assert.deepEqual(h.hand, [17, 26]);
 });
-test("A later door draws a card into hand, never auto-plays it, and combat locks changes", () => {
+test("Four mixed Doors can deal no class or race. Only a face-up monster starts combat", () => {
+  let s;
+  rng(0.999, () => {
+    s = start(2, [], [], "Expanded");
+  });
+  assert.equal(s.party[0].doors.length, 4);
+  assert(s.party[0].doors.every((n) => !traitTypes.includes(n)));
+  assert.equal(s.party[0].hand.length, 4);
+  totalCards(s);
+  s = state([], []);
+  arrange(s, "Fangberry");
+  run(s, "kick");
+  assert.equal(s.phase, "combat");
+  assert.equal(s.foe.id, 1);
+  invalid(s, "take");
+  run(s, "run");
+  totalCards(s);
+});
+test("A first door can grant a trait. Hunting requires a held monster and locks changes", () => {
   const s = state([], []),
     h = s.party[0];
-  s.round = 2;
-  rng(0.25, () => run(s, "kick"));
+  deal(s, 0, "The Grabbag", "Elf");
+  arrange(s, "Wizard");
+  run(s, "kick");
   assert.equal(s.phase, "cache");
-  assert.equal(h.traits.length, 3);
-  const card = h.traits[2];
+  assert(h.doors.includes("Wizard"));
   assert.equal(h.role, "Classless");
-  assert.equal(h.race, "Human");
-  run(s, "playTrait:" + card, "hunt");
-  invalid(s, "dropTrait:" + card);
-  invalid(s, "playTrait:" + h.traits[0]);
+  invalid(s, "hunt");
+  invalid(s, "hunt:Fangberry");
+  run(s, "playTrait:Wizard", "hunt:The Grabbag");
+  assert.equal(s.foe.id, 2);
+  invalid(s, "dropTrait:Wizard");
+  invalid(s, "playTrait:Elf");
+  totalCards(s);
+});
+test("A face-down Door never fires on draw and is hidden in guest snapshots", () => {
+  for (const name of ["Cold Forge", "The Grabbag", "Elf", "Hidden Purse"]) {
+    const s = state([3], [5]);
+    arrange(s, "Ember Sigil", name);
+    run(s, "card:3", "kick", "take");
+    assert.deepEqual(s.party[0].doors, [name]);
+    assert.equal(s.party[0].hexes, 2);
+    assert.deepEqual(s.party[0].equipment, [3]);
+    assert.equal(s.phase, "end");
+    assert.equal(s.lastLoot, name);
+    assert.equal(s.lootRev, s.rev);
+    assert.equal(seatState(s, 0).lastLoot, name);
+    const guest = seatState(s, 1);
+    assert.equal(guest.lastLoot, null);
+    assert.equal(guest.party[0].hiddenCount, 1);
+    assert.deepEqual(guest.party[0].doors, []);
+    assert.deepEqual(guest.party[1].hand, [5]);
+    assert.deepEqual(guest.doorDeck, []);
+    assert.deepEqual(guest.deck, []);
+    assert(!guest.log.join(" ").includes(name));
+    totalCards(s);
+  }
+});
+test("Held curses target the named seat, ignore door-only immunity and can be cancelled", () => {
+  const s = state([35], [], [39]);
+  deal(s, 0, "Mirror Mist", "Dry Spell");
+  run(s, "card:35");
+  invalid(s, "cast:Dry Spell:8");
+  run(s, "cast:Mirror Mist:0", "pass");
+  assert.equal(s.party[0].gender, "Female");
+  assert.equal(s.phase, "door");
+  run(s, "cast:Dry Spell:1", "card:39:2");
+  assert.equal(s.party[1].potions, 1);
+  assert.equal(actor(s), 0);
+  invalid(s, "cast:Dry Spell:1");
+  totalCards(s);
+});
+test("Friendship offers one optional Door draw and no treasure", () => {
+  for (const a of ["skip", "take"]) {
+    const s = combat(state([59], []));
+    arrange(s, "Moss Muncher");
+    run(s, "card:59");
+    assert.equal(s.phase, "peace");
+    invalid(s, "fight");
+    run(s, a);
+    assert.equal(s.party[0].hand.length, 0);
+    assert.equal(s.party[0].doors.length, a === "take" ? 1 : 0);
+    assert.equal(s.party[0].level, 1);
+    totalCards(s);
+  }
+});
+test("The wand can recover a spent Door card and discard piles reshuffle separately", () => {
+  const s = state([44], []);
+  deal(s, 0, "Sunleaf");
+  run(s, "collect:Sunleaf", "card:44:door-Sunleaf", "collect:Sunleaf");
+  assert.equal(s.party[0].potions, 3);
+  s.party[1].doors.push(...s.doorDeck.splice(0));
+  run(s, "kick");
+  assert.equal(s.party[0].potions, 4);
+  assert.deepEqual(s.discard, [44]);
   totalCards(s);
 });
 test("Male and female presets are distinct and accept the same edits", () => {

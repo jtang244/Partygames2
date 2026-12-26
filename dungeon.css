@@ -1064,3 +1064,68 @@ body:has(.groveSky) .round {
   padding-inline: 10px;
   margin: 0 0 3px;
 }
+.heldDoors:empty {
+  display: none;
+}
+.doorCard > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.doorCard svg {
+  flex: none;
+  width: 40px;
+  height: 44px;
+  padding: 7px;
+  border-radius: 12px 12px 18px 18px;
+  background: var(--crest);
+  fill: none;
+  stroke: #ffe6a6;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.doorCard small,
+.doorCard b {
+  display: block;
+}
+.doorCard small {
+  font-size: 13px;
+  color: #674731;
+}
+.doorCard b {
+  font: 17px Fun;
+}
+.doorCard small:first-child {
+  color: var(--crest);
+}
+.heldDoors .doorCard {
+  grid-column: 1 / -1;
+}
+.doorCard:has(> .dBtn) {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px;
+}
+.doorCard > .dBtn,
+.doorCard summary {
+  font: 16px Fun;
+  min-width: 74px;
+  min-height: 44px;
+}
+.doorCard summary {
+  cursor: pointer;
+  background: #633b79;
+  color: #fff;
+  border-radius: 10px;
+  text-align: center;
+  padding: 11px 4px;
+  margin-top: 8px;
+}
+.doorCard details {
+  width: 100%;
+}
+.heldDoors .traitCard:has(+ .doorCard):first-child {
+  grid-column: 1/-1;
+}
