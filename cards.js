@@ -1,6 +1,6 @@
 // Row-major physical cards from the supplied ten by seven treasure sheet.
 // Repeated names are distinct, independently drawable copies.
-export const roles = ["Warrior", "Wizard", "Thief", "Cleric"];
+export const roles = ["Classless", "Warrior", "Wizard", "Thief", "Cleric"];
 export const races = ["Human", "Elf", "Dwarf", "Halfling"];
 export const genders = ["Male", "Female"];
 export const editions = ["Quick", "Expanded"];

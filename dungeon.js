@@ -1,14 +1,13 @@
-import { portrait } from "./avatar.js?v=5";
-import { treasurePanel, cardActions } from "./catalog.js?v=5";
-import { plays, mayHex } from "./adventure.js?v=5";
-import { blocked, cards } from "./cards.js?v=5";
+import { portrait } from "./avatar.js?v=6";
+import { treasurePanel, cardActions } from "./catalog.js?v=6";
+import { plays, mayHex } from "./adventure.js?v=6";
+import { blocked, cards } from "./cards.js?v=6";
 import {
   actor,
   power,
   strength,
   target,
   monsters,
-  heroes,
   itemName,
   bonus,
   slot,
@@ -19,7 +18,7 @@ import {
   bot,
   move,
   duration,
-} from "./loot.js?v=5";
+} from "./loot.js?v=6";
 
 export const instructions = `<h3>Lootbound</h3>
 <p>Be the first to reach level 7. Kick down a door each turn. If you find a cache, keep the gold and choose an item or hunt for a monster.</p>
@@ -28,7 +27,7 @@ export const instructions = `<h3>Lootbound</h3>
 <p>Run away on a roll of 3 or higher and sneak off with an item. Lose a fight or get caught and lose a level. At level 1 you lose a potion, then a coin if out of potions.</p>
 <p>Open Loadout before kicking or after an encounter to equip or sell items. Spend 3 gold to brew a potion. Tap a party member to inspect their gear.</p>
 <h3>Quick</h3><p>Choose a male or female hero. Six relics have gender requirements. You can sell any item. Duplicate loot and items beyond the six in your pack turn into 2 gold.</p>
-<h3>Expanded · 70 treasures</h3><p>Choose a gender, race and class in the lobby. Your four starting cards replace Quick gear. Use Loadout to equip an item or sell it for gold pieces (GP). Spend 1,000 GP to gain a level. Only combat can win the game.</p>
+<h3>Expanded · 70 treasures</h3><p>Your four starting cards replace Quick gear. Use Loadout to equip an item or sell it for gold pieces (GP). Spend 1,000 GP to gain a level. Only combat can win the game.</p>
 <p>You have two hands and one slot each for headgear, armor and footgear. Carry one equipped Big item unless you’re a Dwarf. Hireling allows one exception. Removing it or changing gender returns incompatible gear to your hand.</p>
 <p>Play cards during combat. Rivals with playable cards can respond before you fight. Only the next player can hex you. Ring holders can block door curses. A transferred fight goes to the new fighter, then turn order resumes. Discards are shuffled back in when the draw pile runs out. All hands are visible in Party.</p>`;
 
@@ -329,7 +328,7 @@ export function dungeon({ main, btn, icon, esc, beep, canPlay, act, publish }) {
     hud.innerHTML =
       `<div><strong>${who(i)}</strong>Lv ${h.level} · ${score} power${buffs ? "<small>" + buffs + "</small>" : ""}</div>` +
       (inspect
-        ? `<div>${heroes[room.players[i].piece]} · ${h.gender}<small>Drag to rotate</small></div>`
+        ? `<div>${h.gender}<small>Drag to rotate</small></div>`
         : enemy
           ? `<div class="foe"><strong>${monsters[s.foe.id][0]}</strong>${target(s)} power${s.hex ? " · Hex" : ""}</div>`
           : !busy && s.die
@@ -416,7 +415,7 @@ export function dungeon({ main, btn, icon, esc, beep, canPlay, act, publish }) {
     }
     schedule();
   }
-  import("./vault.js?v=5")
+  import("./vault.js?v=6")
     .then(({ vault }) => {
       if (!dead) view = vault(stage);
     })

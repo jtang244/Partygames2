@@ -1,4 +1,4 @@
-import { genders } from "./cards.js?v=5";
+import { genders } from "./cards.js?v=6";
 import {
   expanded,
   moveExpanded,
@@ -6,8 +6,8 @@ import {
   score,
   attack,
   defense,
-} from "./adventure.js?v=5";
-export const heroes = ["Ember", "Frost", "Fern", "Honey", "Dusk", "Bloom"];
+} from "./adventure.js?v=6";
+export const heroes = ["Red", "Blue", "Green", "Orange", "Purple", "Pink"];
 export const slots = ["Weapon", "Helm", "Armor"];
 export const gear = [
   ["Tin cutter", "Wood axe", "Oak mallet"],
@@ -20,20 +20,18 @@ export const gear = [
   ["Phoenix helm", "Storm horns", "Astral hood"],
   ["Dragon plate", "Sun mail", "Void armor"],
 ];
-export { genders, roles, races, editions } from "./cards.js?v=5";
+export { genders, roles, races, editions } from "./cards.js?v=6";
 // Each pair has the same slot and strength. Regular gear stays universal.
 const relics = [
   ["Rift saber", "Solar axe"],
   ["Comet crown", "Frost horns"],
   ["Gale plate", "Flame mail"],
 ];
-const items = gear
-  .flat()
-  .map((name, i) => ({
-    name,
-    slot: Math.floor(i / 3) % 3,
-    bonus: 1 + Math.floor(i / 9),
-  }));
+const items = gear.flat().map((name, i) => ({
+  name,
+  slot: Math.floor(i / 3) % 3,
+  bonus: 1 + Math.floor(i / 9),
+}));
 const firstRelic = items.length;
 relics.forEach((names, slot) =>
   names.forEach((name, k) =>
@@ -80,7 +78,7 @@ function note(s, msg) {
 }
 export function start(
   n,
-  skins = [],
+  _colors = [],
   choices = [],
   edition = "Quick",
   players = [],
@@ -98,7 +96,9 @@ export function start(
     party: Array.from({ length: n }, (_, i) => ({
       level: 1,
       gender: genders.includes(choices[i]) ? choices[i] : genders[i % 2],
-      worn: [0, 1, 2].map((k) => 3 * k + (((skins[i] ?? i) + k) % 3)),
+      role: "Classless",
+      race: "Human",
+      worn: [0, 3, 6],
       bag: [],
       potions: 1,
       hexes: 1,

@@ -25,7 +25,6 @@ export const eyes = [
   "#384053",
 ];
 const fields = {
-  visor: ["Headgear", ["Face only", "Open helm", "Closed helm"]],
   build: ["Build", ["Balanced", "Lean", "Broad", "Stout"]],
   face: ["Face", ["Round", "Oval", "Angular"]],
   skin: [
@@ -59,29 +58,43 @@ const fields = {
   ],
   detail: ["Detail", ["None", "Freckles", "Blush", "Scar", "Beard"]],
 };
-export function appearance(input) {
+export const paints = [
+  "#d03739",
+  "#3174ce",
+  "#15895c",
+  "#e77719",
+  "#8056cc",
+  "#d74c91",
+];
+export function appearance(input, gender = "Male") {
+  const preset =
+    gender === "Female"
+      ? { skin: 1, style: 2, hair: 2, iris: 1, face: 1, detail: 1 }
+      : { skin: 1, shape: 1, hair: 0 };
   return Object.fromEntries(
     Object.entries(fields).map(([k, [, opts]]) => {
       const i = input?.[k];
       return [
         k,
-        Number.isInteger(i) && i >= 0 && i < opts.length
-          ? i
-          : k === "visor"
-            ? 2
-            : 0,
+        Number.isInteger(i) && i >= 0 && i < opts.length ? i : (preset[k] ?? 0),
       ];
     }),
   );
 }
 const sections = {
-  Hero: ["visor", "build"],
+  Hero: ["build"],
   Face: ["face", "skin", "detail"],
   Eyes: ["shape", "iris"],
   Hair: ["style", "hair"],
 };
 export function editor(root, user, setup, choices) {
-  const draft = appearance(user.avatar);
+  let gender = user.gender;
+  const drafts = {
+    Male: appearance(null, "Male"),
+    Female: appearance(null, "Female"),
+  };
+  drafts[gender] = appearance(user.avatar, gender);
+  let draft = drafts[gender];
   let piece = user.piece,
     active = "Hero",
     view,
@@ -92,11 +105,18 @@ export function editor(root, user, setup, choices) {
     .map((t) => `<button data-group="${t}">${t}</button>`)
     .join(
       "",
-    )}</div><div class="customBody"><div class="heroFields"><div class="pieces">${choices}</div>${setup}</div><div class="traits"></div></div><button class="btn blue" data-a="saveHero">Save hero</button>`;
+    )}</div><div class="customBody"><div class="heroFields"><div class="presetRow">${["Male", "Female"].map((g) => `<button data-gender="${g}"><img src="art/${g.toLowerCase()}.webp" alt="">${g}</button>`).join("")}</div><div class="customRow"><b>Color</b><div class="swatches">${choices}</div></div>${setup}</div><div class="traits"></div></div><button class="btn blue" data-a="saveHero">Save hero</button>`;
   const stage = root.querySelector(".preview3d");
   const selects = root.querySelector(".heroFields");
   const controls = root.querySelector(".traits");
+  const role = root.querySelector("#hero-role");
+  if (role) role.onchange = () => update();
   function update() {
+    root
+      .querySelectorAll("[data-gender]")
+      .forEach((b) =>
+        b.setAttribute("aria-pressed", b.dataset.gender === gender),
+      );
     root
       .querySelectorAll("[data-group]")
       .forEach((b) =>
@@ -104,7 +124,9 @@ export function editor(root, user, setup, choices) {
       );
     root
       .querySelectorAll("[data-piece]")
-      .forEach((b) => b.classList.toggle("chosen", +b.dataset.piece === piece));
+      .forEach((b) =>
+        b.setAttribute("aria-pressed", +b.dataset.piece === piece),
+      );
     selects.hidden = active !== "Hero";
     controls.innerHTML = sections[active]
       .map((key) => {
@@ -115,7 +137,7 @@ export function editor(root, user, setup, choices) {
     view?.show(
       {
         zoom: active !== "Hero",
-        party: [{ worn: [0, 1, 2].map((k) => k * 3 + ((piece + k) % 3)) }],
+        party: [{ role: role?.value ?? "Classless", gender, worn: [0, 3, 6] }],
       },
       [{ piece, avatar: draft }],
       0,
@@ -131,14 +153,17 @@ export function editor(root, user, setup, choices) {
       active = group;
       root.querySelector(".customBody").scrollTop = 0;
     }
+    if (b.dataset.gender) {
+      gender = b.dataset.gender;
+      draft = drafts[gender];
+    }
     if (trait) draft[trait] = +index;
     if (id != null) piece = +id;
-    if (active !== "Hero" && draft.visor === 2) draft.visor = 0;
-    if (active === "Hair") draft.visor = 0;
+
     update();
   };
   update();
-  import("./vault.js?v=5")
+  import("./vault.js?v=6")
     .then(({ vault }) => {
       if (disposed) return;
       view = vault(stage, { editing: true });
@@ -148,7 +173,12 @@ export function editor(root, user, setup, choices) {
       stage.textContent = "3D preview requires WebGL 2";
     });
   return {
-    read: () => ({ piece, avatar: { ...draft }, portrait: view?.portrait() }),
+    read: () => ({
+      piece,
+      gender,
+      avatar: { ...draft },
+      portrait: view?.portrait(),
+    }),
     dispose() {
       disposed = true;
       view?.dispose();
@@ -163,5 +193,12 @@ export function safePortrait(value) {
     ? value
     : null;
 }
+export function heroLabel({ race, role }) {
+  return [race !== "Human" && race, role !== "Classless" && role]
+    .filter(Boolean)
+    .join(" ");
+}
+
 export const portrait = (u) =>
-  safePortrait(u.portrait) || "art/hero" + u.piece + ".webp?v=5";
+  safePortrait(u.portrait) ||
+  (u.gender === "Female" ? "art/female.webp" : "art/male.webp");

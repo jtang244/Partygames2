@@ -21,9 +21,12 @@ function withRoll(value, fn) {
     Math.random = old;
   }
 }
-test("Six heroes start with equal power, visible starter gear follows the chosen hero", () => {
+test("All colors start classless with identical starter gear", () => {
   const s = start(6, [2, 0, 1, 3, 4, 5]);
-  assert.deepEqual(s.party[0].worn, [2, 3, 7]);
+  for (const h of s.party) {
+    assert.deepEqual(h.worn, [0, 3, 6]);
+    assert.equal(h.role, "Classless");
+  }
   for (const h of s.party) assert.equal(power(h), 4);
   assert(!move(s, "fight"));
   assert(!move(s, "end"));

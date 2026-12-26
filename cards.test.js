@@ -101,6 +101,7 @@ test("Both Quick gender sets reject unavailable upgrades without losing the item
 test("Gender, hands, headgear, Big items, Elf helmet and Hireling exception", () => {
   const s = state([1, 3, 4, 5, 23, 24, 21, 22], []),
     h = s.party[0];
+  s.party[1].race = "Elf";
   assert.equal(cardPower(s.party[1], 5), 3);
   invalid(s, "card:23");
   run(s, "card:24", "card:4", "card:23");
@@ -269,10 +270,45 @@ test("Expanded games preserve all 70 cards, legal loadouts and valid actions acr
     }
 });
 
-import { appearance, safePortrait } from "./avatar.js";
+import { appearance, safePortrait, heroLabel } from "./avatar.js";
+test("Hero labels only show non-default choices", () => {
+  assert.equal(heroLabel({ race: "Human", role: "Classless" }), "");
+  assert.equal(heroLabel({ race: "Elf", role: "Classless" }), "Elf");
+  assert.equal(heroLabel({ race: "Human", role: "Thief" }), "Thief");
+  assert.equal(heroLabel({ race: "Elf", role: "Wizard" }), "Elf Wizard");
+});
+test("Only an explicit Expanded class unlocks class-specific equipment", () => {
+  const colors = [5, 4, 3, 2, 1, 0];
+  const s = start(6, colors, [], "Expanded", [{ role: "Unknown" }]);
+  for (const h of s.party) {
+    assert.equal(h.role, "Classless");
+    assert.equal(h.race, "Human");
+    assert.equal(blocked(h, [17]), "Wizard only");
+    assert.equal(blocked(h, [19]), "");
+  }
+  const choices = [{ role: "Wizard", race: "Elf" }];
+  const wizard = start(2, colors, [], "Expanded", choices).party[0];
+  assert.equal(wizard.race, "Elf");
+  assert.equal(blocked(wizard, [17]), "");
+  assert.equal(blocked(wizard, [19]), "Not for Wizard");
+  assert.equal(
+    start(2, colors, [], "Quick", choices).party[0].role,
+    "Classless",
+  );
+});
+
+test("Male and female presets are distinct and accept the same edits", () => {
+  const male = appearance(null, "Male"),
+    female = appearance(null, "Female");
+  assert.notEqual(male.style, female.style);
+  assert.notEqual(male.face, female.face);
+  assert.deepEqual(appearance(male, "Female"), male);
+  assert.deepEqual(appearance({ iris: 2 }, "Female"), { ...female, iris: 2 });
+  assert.deepEqual(appearance(null, "Female"), female);
+});
+
 test("Avatar settings survive a room sync and discard invalid inputs", () => {
   const custom = {
-    visor: 0,
     build: 2,
     skin: 5,
     face: 1,
@@ -286,7 +322,6 @@ test("Avatar settings survive a room sync and discard invalid inputs", () => {
   assert.deepEqual(
     appearance({
       skin: -1,
-      visor: 9,
       shape: 1.5,
       hair: "0",
       untrusted: "text",

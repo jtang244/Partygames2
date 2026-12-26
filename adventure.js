@@ -6,7 +6,7 @@ import {
   genders,
   roles,
   races,
-} from "./cards.js?v=5";
+} from "./cards.js?v=6";
 
 // The player owning a turn can differ from the fighter after a transfer.
 export const score = (h) => h.level + equipmentPower(h);
@@ -87,8 +87,8 @@ export function expanded(s, players) {
   s.party.forEach((h, i) => {
     const u = players[i] || {};
     Object.assign(h, {
-      role: roles.includes(u.role) ? u.role : roles[i % 4],
-      race: races.includes(u.race) ? u.race : races[i % 4],
+      role: roles.includes(u.role) ? u.role : "Classless",
+      race: races.includes(u.race) ? u.race : "Human",
       hand: [],
       equipment: [],
       gold: 0,

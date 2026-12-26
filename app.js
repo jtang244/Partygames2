@@ -1,9 +1,16 @@
-import { editor, appearance, portrait, safePortrait } from "./avatar.js?v=5";
-import { catalog } from "./catalog.js?v=5";
-import * as loot from "./loot.js?v=5";
-import { dungeon, instructions } from "./dungeon.js?v=5";
+import {
+  paints,
+  heroLabel,
+  editor,
+  appearance,
+  portrait,
+  safePortrait,
+} from "./avatar.js?v=6";
+import { catalog } from "./catalog.js?v=6";
+import * as loot from "./loot.js?v=6";
+import { dungeon, instructions } from "./dungeon.js?v=6";
 import { pieceNames, walkTime, throwTime } from "./motion.js?v=3";
-import { home, sky, icon } from "./home.js?v=5";
+import { home, sky, icon } from "./home.js?v=6";
 import {
   start,
   move as cityMove,
@@ -29,7 +36,7 @@ const isLoot = () => (room?.game ?? selected) === "loot";
 const actor = (s) => (s.kind === "loot" ? loot.actor(s) : cityActor(s));
 const move = (s, a) => (s.kind === "loot" ? loot.move(s, a) : cityMove(s, a));
 const gameTitle = () => (isLoot() ? "Lootbound" : "City Tycoon");
-const pieceImage = (k) => (isLoot() ? "hero" + k : "piece" + k);
+
 const $ = (q) => document.querySelector(q),
   main = $("main"),
   dialog = $("dialog");
@@ -151,9 +158,9 @@ const player = (
   offline: false,
   ...(isLoot()
     ? {
-        gender: loot.genders[piece % 2],
-        race: loot.races[piece % 4],
-        role: loot.roles[piece % 4],
+        gender: loot.genders[(room?.players.length ?? (bot ? 1 : 0)) % 2],
+        race: "Human",
+        role: "Classless",
       }
     : {}),
 });
@@ -369,7 +376,7 @@ function remove(i) {
 }
 function person(i) {
   const u = room.players[i];
-  return `<div class="person"><span class="token" style="--color:${colors[i]}">${i + 1}</span><b>${esc(u.name)}${u.offline ? " (away)" : u.bot ? " · CPU" : room.code && i === me ? " · You" : ""}</b></div>`;
+  return `<div class="person"><span class="token" style="--color:${isLoot() ? paints[u.piece] : colors[i]}">${i + 1}</span><b>${esc(u.name)}${u.offline ? " (away)" : u.bot ? " · CPU" : room.code && i === me ? " · You" : ""}</b></div>`;
 }
 function freePiece(players) {
   return pieceNames.findIndex((_, i) => !players.some((p) => p.piece === i));
@@ -397,13 +404,12 @@ function changePiece(seat, id, hero) {
       gender,
       race,
       role,
-      avatar: appearance(hero.avatar),
+      avatar: appearance(hero.avatar, gender),
       portrait: safePortrait(hero.portrait),
     });
   }
   if (other) {
     other.piece = room.players[seat].piece;
-    delete other.portrait;
   }
   room.players[seat].piece = id;
   publish();
@@ -417,38 +423,43 @@ function editionMenu() {
 function heroOptions(i) {
   const u = room.players[i];
   const select = (field, label, options) =>
-    `<label>${label}<select id="hero-${field}">${options.map((x) => `<option ${u[field] === x ? "selected" : ""}>${x}</option>`).join("")}</select></label>`;
-  return `<div class="heroSetup">${select("gender", "Gender", loot.genders)}${room.edition === "Expanded" ? select("race", "Race", loot.races) + select("role", "Class", loot.roles) : ""}</div>`;
+    `<label>${label}<select id="hero-${field}">${options.map((x) => `<option value="${x}" ${u[field] === x ? "selected" : ""}>${x === "Classless" ? "None" : x}</option>`).join("")}</select></label>`;
+  return `<div class="heroSetup">${room.edition === "Expanded" ? select("race", "Race", loot.races) + select("role", "Class", loot.roles) : ""}</div>`;
 }
 function piecePicker(i) {
-  const choices = (isLoot() ? loot.heroes : pieceNames)
-    .map((name, k) => {
-      const current = room.players[i].piece === k;
-      const taken = room.players.find((p) => p.piece === k);
-      return btn(
-        "pick:" + i + ":" + k,
-        `<img src="art/${pieceImage(k)}.webp?v=5" alt="">${name}`,
-        "pieceOption" + (current ? " chosen" : ""),
-        !!(room.code && taken && !taken.bot && !current),
-      );
-    })
-    .join("");
   if (isLoot()) {
     pop("Customize hero", '<div id="editor"></div>');
     dialog.classList.add("customizing");
     customSeat = i;
-    const portraits = choices.replaceAll(
-      /data-a="pick:\d:(\d)"/g,
-      'data-piece="$1"',
-    );
+    const swatches = loot.heroes
+      .map((color, k) => {
+        const taken = room.players.some(
+          (p, j) => j !== i && p.piece === k && !p.bot,
+        );
+        return `<button data-piece="${k}" aria-label="${color}" style="--paint:${paints[k]}" ${room.code && taken ? "disabled" : ""}></button>`;
+      })
+      .join("");
     customization = editor(
       $("#editor"),
       room.players[i],
       heroOptions(i),
-      portraits,
+      swatches,
     );
     return;
   }
+  const choices = pieceNames
+    .map((name, k) => {
+      const taken = room.players.some(
+        (p, j) => j !== i && p.piece === k && !p.bot,
+      );
+      return btn(
+        "pick:" + i + ":" + k,
+        `<img src="art/piece${k}.webp?v=5" alt="">${name}`,
+        "pieceOption" + (room.players[i].piece === k ? " chosen" : ""),
+        !!(room.code && taken),
+      );
+    })
+    .join("");
   pop(
     "Choose a piece",
     person(i) +
@@ -460,8 +471,16 @@ function piecePicker(i) {
 function seatPiece(i) {
   const k = room.players[i].piece;
   const u = room.players[i];
-  const content = `<img src="${isLoot() ? portrait(u) : "art/piece" + k + ".webp"}" alt="">${isLoot() ? `<span>${loot.heroes[k]} · ${u.gender}<small>${room.edition === "Expanded" ? u.race + " " + u.role : "Hero"}</small></span>` : pieceNames[k]}`;
-  return !room.code || me === i || (!me && room.players[i].bot)
+  const editable = !room.code || me === i || (!me && u.bot);
+  if (isLoot()) {
+    const label = room.edition === "Expanded" ? heroLabel(u) : "";
+    const content = `<img src="${portrait(u)}" alt="${loot.heroes[k]} · ${u.gender}">${label ? "<span>" + label + "</span>" : ""}`;
+    return editable
+      ? `<button class="pieceChoice heroChoice" data-a="choose:${i}" aria-label="Edit ${esc(u.name)}’s hero">${content}${icon("edit")}</button>`
+      : `<div class="pieceChoice heroChoice assigned">${content}</div>`;
+  }
+  const content = `<img src="art/piece${k}.webp" alt="">${pieceNames[k]}`;
+  return editable
     ? btn("choose:" + i, content, "pieceChoice")
     : '<div class="pieceChoice assigned">' + content + "</div>";
 }
@@ -471,12 +490,12 @@ function lobby() {
     (isLoot() ? '<div class="groveSky"></div>' : sky()) +
     `<div class="lobby"><div class="panel stack">
  <h2>${code ? "Game room" : "Local game"}</h2>
- ${code ? `<div class="between light"><span class="code">${code}</span>${btn("copy", "Copy invite", "link")}</div><p class="tip muted">Share the code with friends. Keep the host’s tab open during play.</p>` : '<p class="muted">Pass one device around or add computer opponents.</p>'}
+ ${code ? `<div class="between light"><span class="code">${code}</span>${btn("copy", "Copy invite", "link")}</div><p class="tip muted">Share the code with friends. Keep the host’s tab open during play.</p>` : isLoot() ? "" : '<p class="muted">Pass one device around or add computer opponents.</p>'}
  ${isLoot() ? editionMenu() : ""}
  <div class="between"><h3>Players · ${players.length}/6</h3>${me ? "" : btn("addbot", "+ Computer", "link", players.length === 6)}</div>
  ${players.map((u, i) => `<div class="between">${person(i)}<div class="row">${seatPiece(i)}${!me && i ? btn("remove:" + i, icon("close"), "close") : ""}</div></div>`).join("")}
  ${code || players.length >= 6 ? "" : btn("add", "+ Add player", "light")}
- ${isLoot() ? `<p class="muted">Tap a portrait to customize your hero. First to level 7 wins.</p>${me ? "Waiting for host" : btn("start", "Enter dungeon", "btn primary", players.length < 2)}` : me ? `<p>Waiting for host · ${max} rounds</p>` : `<label>Game length<select id="rounds">${[6, 12, 24].map((n, i) => `<option value="${n}" ${max === n ? "selected" : ""}>${["Quick", "Standard", "Extended"][i]} · ${n} rounds</option>`).join("")}</select></label>${btn("start", "Start game", "btn primary", players.length < 2)}`}
+ ${isLoot() ? `${me ? "Waiting for host" : btn("start", "Enter dungeon", "btn primary", players.length < 2)}` : me ? `<p>Waiting for host · ${max} rounds</p>` : `<label>Game length<select id="rounds">${[6, 12, 24].map((n, i) => `<option value="${n}" ${max === n ? "selected" : ""}>${["Quick", "Standard", "Extended"][i]} · ${n} rounds</option>`).join("")}</select></label>${btn("start", "Start game", "btn primary", players.length < 2)}`}
  </div></div>`;
 }
 function act(a) {
@@ -966,9 +985,9 @@ document.addEventListener("click", async (e) => {
     case "saveHero": {
       const u = room.players[customSeat];
       if (!room.s && u && customization) {
-        const { avatar, piece, portrait } = customization.read();
+        const { avatar, piece, portrait, gender } = customization.read();
         const hero = {
-          gender: $("#hero-gender").value,
+          gender,
           race: $("#hero-race")?.value || u.race,
           role: $("#hero-role")?.value || u.role,
           avatar,
