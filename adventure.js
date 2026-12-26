@@ -6,7 +6,7 @@ import {
   hunts,
   curses,
   caches,
-} from "./doors.js?v=8";
+} from "./doors.js?v=9";
 import {
   cards,
   blocked,
@@ -15,7 +15,7 @@ import {
   genders,
   traitTypes,
   traitSlot,
-} from "./cards.js?v=8";
+} from "./cards.js?v=9";
 
 // The player owning a turn can differ from the fighter after a transfer.
 export const score = (h) => h.level + equipmentPower(h);

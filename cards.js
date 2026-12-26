@@ -184,10 +184,10 @@ export const cards = [
   level("Bribe GM with Food"),
   level("Invoke Obscure Rules"),
 ];
-export function description(i) {
+export function description(i, includePower = true) {
   const c = cards[i];
   return [
-    c.bonus ? "+" + c.bonus + " power" : "",
+    includePower && c.bonus ? "+" + c.bonus + " power" : "",
     c.slot,
     c.big ? "Big" : "",
     c.only

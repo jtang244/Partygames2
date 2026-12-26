@@ -126,12 +126,35 @@ export function editor(root, user, choices) {
         b.setAttribute("aria-pressed", +b.dataset.piece === piece),
       );
     selects.hidden = active !== "Hero";
-    controls.innerHTML = sections[active]
-      .map((key) => {
-        const [label, opts, names] = fields[key];
-        return `<div class="customRow"><b>${label}</b><div class="traitOpts">${opts.map((x, i) => `<button data-trait="${key}" data-index="${i}" aria-pressed="${draft[key] === i}" ${names ? `aria-label="${names[i]}" style="--swatch:${x}"` : ""}>${names ? "" : x}</button>`).join("")}</div></div>`;
-      })
-      .join("");
+    if (controls.dataset.section !== active) {
+      controls.dataset.section = active;
+      controls.innerHTML = sections[active]
+        .map((key) => {
+          const [label, opts, names] = fields[key];
+          const buttons = opts
+            .map((choice, i) => {
+              const content = names
+                ? ""
+                : `<img src="art/features/${key}${i}.webp" alt="" draggable="false"><span>${choice}</span>`;
+              const attr = names
+                ? `aria-label="${names[i]}" style="--swatch:${choice}"`
+                : "";
+              return `<button data-trait="${key}" data-index="${i}" aria-pressed="${draft[key] === i}" ${attr}>${content}</button>`;
+            })
+            .join("");
+          return `<div class="customRow"><b>${label}</b><div class="traitOpts ${names ? "" : "pictured"}" data-field="${key}" style="--columns:${key === "style" ? 3 : opts.length}">${buttons}</div></div>`;
+        })
+        .join("");
+    } else {
+      controls
+        .querySelectorAll("[data-trait]")
+        .forEach((b) =>
+          b.setAttribute(
+            "aria-pressed",
+            draft[b.dataset.trait] === +b.dataset.index,
+          ),
+        );
+    }
     view?.show(
       {
         zoom: active !== "Hero",
@@ -161,7 +184,7 @@ export function editor(root, user, choices) {
     update();
   };
   update();
-  import("./vault.js?v=8")
+  import("./vault.js?v=9")
     .then(({ vault }) => {
       if (disposed) return;
       view = vault(stage, { editing: true });

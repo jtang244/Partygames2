@@ -553,36 +553,104 @@ body:has(.dungeon) .roundNum small {
   border-radius: 13px;
   text-align: left;
 }
-.treasureFace {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-}
-.treasureFace span {
-  display: grid;
-  place-content: center;
-  border-radius: 10px;
-  background: #5a3256;
-  color: #ffe694;
-  font: 16px Fun;
-  min-width: 34px;
-  height: 38px;
-}
-.treasureFace b {
-  font: 17px Fun;
-}
-.treasureFace small,
 .treasureRow em {
   display: block;
-  font-size: 14px;
-  line-height: 1.3;
-  margin-top: 3px;
-}
-.treasureRow em {
-  font-style: normal;
-  color: #974124;
-  margin-left: 44px;
+  color: #99411e;
+  margin-top: 6px;
   font-size: 13px;
+  font-style: normal;
+}
+.cardArt {
+  display: block;
+  flex: none;
+  width: var(--side, 60px);
+  height: var(--side, 60px);
+  border-radius: 11px;
+  background-color: #031e21;
+  background-size: 500% 500%;
+  background-repeat: no-repeat;
+  box-shadow:
+    0 1px 2px #2819002e,
+    inset 0 0 0 1px #2e17183d;
+}
+.cardFace {
+  min-width: 0;
+  text-align: left;
+  flex: 1;
+}
+.cardFace summary {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  cursor: pointer;
+  list-style: none;
+  min-height: 44px;
+}
+.cardFace summary::-webkit-details-marker {
+  display: none;
+}
+.cardFace summary span {
+  flex: 1;
+  min-width: 0;
+}
+.cardFace small {
+  color: var(--ink);
+  font: 13px N;
+  display: block;
+  margin-bottom: 2px;
+}
+.cardFace b {
+  font: 18px Fun;
+  overflow-wrap: anywhere;
+  display: block;
+}
+.cardFace summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-bottom: 2px solid #97744e;
+  border-right: 2px solid #97744e;
+  transform: rotate(45deg);
+  margin: 0 4px 4px 0;
+  flex: none;
+}
+.cardFace[open] summary::after {
+  transform: rotate(225deg);
+}
+.cardFace[open] summary {
+  flex-wrap: wrap;
+}
+.cardFace[open] .cardArt {
+  --side: min(200px, 55vw);
+  margin: 0 auto;
+}
+.commands .cardFace[open] .cardArt {
+  --side: min(180px, 24dvh);
+}
+.cardFace[open] summary span {
+  flex-basis: calc(100% - 28px);
+}
+.cardEffect {
+  font-size: 14px;
+  line-height: 1.4;
+  color: #594039;
+  margin-top: 6px;
+}
+.doorReveal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.doorReveal h2,
+.doorReveal p {
+  text-align: left;
+}
+.doorReveal .cardArt {
+  --side: 60px;
+}
+.member .cardArt {
+  --side: 42px;
 }
 .catalog {
   display: grid;
@@ -619,9 +687,6 @@ body:has(.dungeon) .roundNum small {
 }
 .heroChoice img {
   width: 35px;
-}
-.treasureFace small {
-  color: #644351;
 }
 @media (max-width: 370px) {
   .lobby .heroChoice {
@@ -775,29 +840,6 @@ body:has(.dungeon) .roundNum small {
 }
 .gearLine small {
   color: #c2d8d0;
-}
-.treasureFace span {
-  position: relative;
-  width: 52px;
-  min-width: 52px;
-  height: 52px;
-  border: 1px solid #976c2a;
-  background: #051d19 url(art/treasures.webp);
-  background-size: 400% 400%;
-  background-position: var(--pos);
-}
-.treasureFace span i {
-  position: absolute;
-  font: 12px N;
-  bottom: -4px;
-  left: -4px;
-  background: #0d322d;
-  color: #ffe8ac;
-  padding: 1px 4px;
-  border-radius: 5px;
-}
-.treasureRow em {
-  margin-left: 62px;
 }
 dialog.customizing {
   width: min(450px, 97%);
@@ -994,34 +1036,20 @@ body:has(.groveSky) .round {
   color: #3a2921;
   padding: 9px;
 }
-.traitCard > div {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.traitCard .cardFace:not([open]) .cardArt {
+  --side: 44px;
 }
-.traitCard b,
-.traitCard small {
-  display: block;
+.traitCard .cardFace summary {
+  gap: 6px;
 }
-.traitCard b {
-  font: 17px Fun;
+.traitCard .cardFace b {
+  font-size: 16px;
 }
-.traitCard small {
-  color: var(--crest);
-  font-size: 12px;
+.traitCard:has(.cardFace[open]) {
+  grid-column: 1/-1;
 }
-.traitCard svg {
-  width: 36px;
-  height: 40px;
-  flex: none;
-  background: var(--crest);
-  border-radius: 10px 10px 17px 17px;
-  padding: 6px;
-  fill: none;
-  stroke: #ffe6a6;
-  stroke-width: 1.8;
-  stroke-linejoin: round;
-  stroke-linecap: round;
+.traitCards .cardFace:not([open]) summary::after {
+  display: none;
 }
 .traitCard .dBtn {
   min-height: 42px;
@@ -1034,21 +1062,21 @@ body:has(.groveSky) .round {
   background: #e0ecd8;
   box-shadow: inset 0 0 0 2px #76af87;
 }
-.traitEntry {
-  padding: 0;
-  border: 0;
-}
 @media (max-width: 360px) {
-  .traitCard > div {
-    gap: 5px;
+  .traitCard .cardFace:not([open]) .cardArt {
+    --side: 34px;
   }
-  .traitCard b {
-    font-size: 15px;
+  .traitCard .cardFace b {
+    font-size: 14px;
   }
-  .traitCard svg {
-    width: 30px;
-    height: 35px;
-    padding: 4px;
+  .traitCard .cardFace small {
+    font-size: 11px;
+  }
+  .cardFace b {
+    font-size: 16px;
+  }
+  .cardFace:not([open]) .cardArt {
+    --side: 50px;
   }
 }
 .traitCards > .traitCard:only-child {
@@ -1067,38 +1095,6 @@ body:has(.groveSky) .round {
 .heldDoors:empty {
   display: none;
 }
-.doorCard > div:first-child {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-.doorCard svg {
-  flex: none;
-  width: 40px;
-  height: 44px;
-  padding: 7px;
-  border-radius: 12px 12px 18px 18px;
-  background: var(--crest);
-  fill: none;
-  stroke: #ffe6a6;
-  stroke-width: 1.7;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-.doorCard small,
-.doorCard b {
-  display: block;
-}
-.doorCard small {
-  font-size: 13px;
-  color: #674731;
-}
-.doorCard b {
-  font: 17px Fun;
-}
-.doorCard small:first-child {
-  color: var(--crest);
-}
 .heldDoors .doorCard {
   grid-column: 1 / -1;
 }
@@ -1109,12 +1105,12 @@ body:has(.groveSky) .round {
   gap: 5px;
 }
 .doorCard > .dBtn,
-.doorCard summary {
+.curseTargets summary {
   font: 16px Fun;
   min-width: 74px;
   min-height: 44px;
 }
-.doorCard summary {
+.curseTargets summary {
   cursor: pointer;
   background: #633b79;
   color: #fff;
@@ -1123,9 +1119,78 @@ body:has(.groveSky) .round {
   padding: 11px 4px;
   margin-top: 8px;
 }
-.doorCard details {
+.curseTargets {
   width: 100%;
 }
 .heldDoors .traitCard:has(+ .doorCard):first-child {
   grid-column: 1/-1;
+}
+
+.heldDoors .doorCard:has(.cardFace[open]),
+.traitCards .traitCard:has(.cardFace[open]) {
+  display: block;
+}
+.heldDoors .doorCard:has(.cardFace[open]) > .dBtn {
+  margin-top: 7px;
+  width: 100%;
+}
+.traitCard:has(.cardFace[open]) .dBtn {
+  width: 100%;
+  margin-top: 6px;
+}
+.traitOpts.pictured {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+}
+.pictured button {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 4px 1px 5px;
+  font: 12px N;
+  line-height: 1.15;
+  overflow: hidden;
+  min-width: 0;
+  background: linear-gradient(#f9efd7, #e9d6b5);
+  box-shadow: inset 0 0 0 1px #7c5d2726;
+}
+.pictured img {
+  display: block;
+  width: 100%;
+  height: clamp(43px, 6.4dvh, 63px);
+  object-fit: contain;
+}
+.pictured[data-field="build"] img {
+  height: clamp(66px, 9.3dvh, 90px);
+}
+.pictured[data-field="shape"] img {
+  height: auto;
+  max-width: 112px;
+  border-radius: 8px;
+}
+.pictured[data-field="detail"] img {
+  height: auto;
+  max-width: 64px;
+  border-radius: 8px;
+}
+.pictured[data-field="detail"] button {
+  padding-inline: 3px;
+  font-size: 11px;
+}
+.pictured[data-field="style"] button {
+  flex-direction: column;
+}
+.pictured button[aria-pressed="true"] {
+  box-shadow:
+    0 0 0 2px #145344,
+    inset 0 0 0 2px #ffdf8c;
+  background: linear-gradient(#308473, #144f45);
+}
+@media (max-width: 365px) {
+  .pictured button {
+    font-size: 11px;
+  }
+  .pictured[data-field="detail"] button {
+    font-size: 10px;
+  }
 }

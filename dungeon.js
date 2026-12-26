@@ -1,8 +1,8 @@
-import { hunts, doors, monsterPower } from "./doors.js?v=8";
-import { portrait } from "./avatar.js?v=8";
-import { treasurePanel, cardActions } from "./catalog.js?v=8";
-import { plays, mayHex, traitActions } from "./adventure.js?v=8";
-import { blocked, cards } from "./cards.js?v=8";
+import { hunts, doors, monsterPower } from "./doors.js?v=9";
+import { portrait } from "./avatar.js?v=9";
+import { artwork, treasurePanel, cardActions } from "./catalog.js?v=9";
+import { plays, mayHex, traitActions } from "./adventure.js?v=9";
+import { blocked, cards } from "./cards.js?v=9";
 import {
   actor,
   power,
@@ -19,7 +19,7 @@ import {
   bot,
   move,
   duration,
-} from "./loot.js?v=8";
+} from "./loot.js?v=9";
 
 export const instructions = `<h3>Lootbound</h3>
 <p>Be the first to reach level 7. Kick down a door each turn.</p>
@@ -174,12 +174,16 @@ export function dungeon({ main, btn, icon, esc, beep, canPlay, act, publish }) {
           const face = s.opened && doors[s.opened];
           if (hunting)
             return (
-              title("Hunt from hand") +
+              title("Choose a monster") +
               held
                 .map((n) =>
                   button(
                     "hunt:" + n,
-                    n + " · " + monsterPower(h, doors[n].id) + " power",
+                    artwork(n) +
+                      n +
+                      " · " +
+                      monsterPower(h, doors[n].id) +
+                      " power",
                     "member",
                   ),
                 )
@@ -192,14 +196,11 @@ export function dungeon({ main, btn, icon, esc, beep, canPlay, act, publish }) {
             traitActions(h).find((o) => o.action === "playTrait:" + face.name);
           const fresh = face && s.rev === s.openedRev;
           return (
-            title(
-              fresh ? face.type + " · " + face.name : "Open door",
-              fresh ? "" : esc(s.message),
-            ) +
+            `<div class="doorReveal">${face ? artwork(face.name) : ""}<div>${title(fresh ? face.name : "Open door", fresh ? face.type : esc(s.message))}</div></div>` +
             (play ? button(play.action, play.label, "upgrade") : "") +
             row(
               primary("take", "Loot room"),
-              held.length ? button("hunts", "Hunt from hand") : "",
+              held.length ? button("hunts", "Hunt") : "",
             )
           );
         }
@@ -489,7 +490,7 @@ export function dungeon({ main, btn, icon, esc, beep, canPlay, act, publish }) {
     }
     schedule();
   }
-  import("./vault.js?v=8")
+  import("./vault.js?v=9")
     .then(({ vault }) => {
       if (!dead) view = vault(stage);
     })

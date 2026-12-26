@@ -1,16 +1,16 @@
-import { seatState } from "./adventure.js?v=8";
+import { seatState } from "./adventure.js?v=9";
 import {
   paints,
   editor,
   appearance,
   portrait,
   safePortrait,
-} from "./avatar.js?v=8";
-import { catalog } from "./catalog.js?v=8";
-import * as loot from "./loot.js?v=8";
-import { dungeon, instructions } from "./dungeon.js?v=8";
+} from "./avatar.js?v=9";
+import { catalog } from "./catalog.js?v=9";
+import * as loot from "./loot.js?v=9";
+import { dungeon, instructions } from "./dungeon.js?v=9";
 import { pieceNames, walkTime, throwTime } from "./motion.js?v=3";
-import { home, sky, icon } from "./home.js?v=8";
+import { home, sky, icon } from "./home.js?v=9";
 import {
   start,
   move as cityMove,
@@ -819,6 +819,14 @@ function trade(to) {
  <div class="row"><select id="sign" class="grow"><option value="1">You pay</option><option value="-1">You get</option></select><input class="grow" type="number" min="0" placeholder="$0" id="pay"></div><small id="msg">Offer property or cash on both sides.</small>${btn("offer", "Send offer", "btn primary")}`,
   );
 }
+document.addEventListener(
+  "toggle",
+  ({ target }) => {
+    if (target.matches?.(".cardFace[open]"))
+      target.scrollIntoView({ block: "nearest" });
+  },
+  true,
+);
 document.addEventListener("change", (e) => {
   if (e.target.id === "rounds") {
     room.max = +e.target.value;
