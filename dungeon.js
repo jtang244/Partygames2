@@ -1,6 +1,6 @@
 import { hunts, doors, monsterPower } from "./doors.js?v=9";
-import { portrait } from "./avatar.js?v=9";
-import { artwork, treasurePanel, cardActions } from "./catalog.js?v=9";
+import { portrait } from "./avatar.js?v=10";
+import { artwork, treasurePanel, cardActions } from "./catalog.js?v=10";
 import { plays, mayHex, traitActions } from "./adventure.js?v=9";
 import { blocked, cards } from "./cards.js?v=9";
 import {
@@ -490,14 +490,14 @@ export function dungeon({ main, btn, icon, esc, beep, canPlay, act, publish }) {
     }
     schedule();
   }
-  import("./vault.js?v=9")
+  import("./vault.js?v=10")
     .then(({ vault }) => {
       if (!dead) view = vault(stage);
     })
     .catch((error) => {
       console.warn("3D dungeon unavailable", error);
       stage.innerHTML =
-        '<img src="art/loot.webp?v=5" alt=""><small>3D needs WebGL 2</small>';
+        '<img src="art/loot.webp?v=10" alt=""><small>3D needs WebGL 2</small>';
     })
     .finally(() => {
       if (!dead) {

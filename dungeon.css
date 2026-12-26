@@ -565,13 +565,14 @@ body:has(.dungeon) .roundNum small {
   flex: none;
   width: var(--side, 60px);
   height: var(--side, 60px);
-  border-radius: 11px;
-  background-color: #031e21;
+  image-rendering: pixelated;
+  border-radius: 5px;
+  background-color: #fff0cd;
   background-size: 500% 500%;
   background-repeat: no-repeat;
   box-shadow:
-    0 1px 2px #2819002e,
-    inset 0 0 0 1px #2e17183d;
+    0 2px #9c5726,
+    inset 0 0 0 2px #e8ab57;
 }
 .cardFace {
   min-width: 0;
@@ -621,7 +622,7 @@ body:has(.dungeon) .roundNum small {
   flex-wrap: wrap;
 }
 .cardFace[open] .cardArt {
-  --side: min(200px, 55vw);
+  --side: min(192px, 55vw);
   margin: 0 auto;
 }
 .commands .cardFace[open] .cardArt {
@@ -711,9 +712,10 @@ body:has(.dungeon) .roundNum small {
   background: #093b36;
 }
 .loot .dust {
+  image-rendering: pixelated;
   background:
     linear-gradient(#051d22ee, transparent 40%, transparent 58%, #081e21ed 92%),
-    url(art/loot.webp?v=5) center/cover;
+    url(art/loot.webp?v=10) center/cover;
 }
 .loot .dust:before {
   display: none;
@@ -737,7 +739,8 @@ body:has(.dungeon) .roundNum small {
 .groveSky,
 .cavern,
 .preview3d {
-  background: #183e35 url(art/grove.webp) center/cover;
+  image-rendering: pixelated;
+  background: #183e35 url(art/grove.webp?v=10) center/cover;
 }
 .groveSky {
   position: fixed;
@@ -1151,8 +1154,15 @@ body:has(.groveSky) .round {
   line-height: 1.15;
   overflow: hidden;
   min-width: 0;
-  background: linear-gradient(#f9efd7, #e9d6b5);
+  background: #ffefcc;
+  border-radius: 6px;
   box-shadow: inset 0 0 0 1px #7c5d2726;
+}
+.pictured img,
+.heroChoice img,
+.member img,
+.presetRow img {
+  image-rendering: pixelated;
 }
 .pictured img {
   display: block;
@@ -1184,7 +1194,7 @@ body:has(.groveSky) .round {
   box-shadow:
     0 0 0 2px #145344,
     inset 0 0 0 2px #ffdf8c;
-  background: linear-gradient(#308473, #144f45);
+  background: #236755;
 }
 @media (max-width: 365px) {
   .pictured button {

@@ -1,4 +1,4 @@
-import { appearance, skins, hairColors, eyes, paints } from "./avatar.js?v=9";
+import { appearance, skins, hairColors, eyes, paints } from "./avatar.js?v=10";
 import { cards } from "./cards.js?v=9";
 import * as T from "./vendor/three.js?v=4";
 import { monsters, bonus, duration, requirement } from "./loot.js?v=9";
@@ -25,10 +25,10 @@ function group(parent, x = 0, y = 0, z = 0) {
 export function vault(root, { cover = false, editing = false } = {}) {
   const r = new T.WebGLRenderer({
     alpha: true,
-    antialias: true,
+    antialias: cover,
     preserveDrawingBuffer: cover,
   });
-  r.setPixelRatio(Math.min(1.5, devicePixelRatio));
+  if (cover) r.setPixelRatio(Math.min(1.5, devicePixelRatio));
   root.append(r.domElement);
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(37, 1, 0.1, 60);
@@ -629,7 +629,7 @@ export function vault(root, { cover = false, editing = false } = {}) {
       diamond(shaft, c, 0, 0.48, 0.18, 0.137);
     }
     diamond(shaft, c, 0, 0, 0.08, 0.119);
-    return { g, body, head, legs, arms, weapon, lids, appearance: a };
+    return { g, body, head, legs, arms, weapon, lids };
   }
   function beast(parent, monster) {
     const g = group(parent),
@@ -1246,7 +1246,9 @@ export function vault(root, { cover = false, editing = false } = {}) {
     w = root.clientWidth;
     h = root.clientHeight;
     if (w && h) {
-      r.setSize(w, h);
+      // Use the same logical pixel scale for animated models and the forest.
+      const scale = Math.max(1.5, Math.max(w, h) / 256);
+      r.setSize(Math.round(w / scale), Math.round(h / scale), false);
       render(performance.now());
     }
   }
@@ -1270,42 +1272,6 @@ export function vault(root, { cover = false, editing = false } = {}) {
   };
   return {
     show,
-    portrait() {
-      if (!editing || !w || !h) return;
-      // Keep portraits accurate across color swaps and edition changes.
-      const liveHero = hero;
-      liveHero.g.visible = false;
-      hero = heroModel(scene, null, "Classless", 0, liveHero.appearance);
-      const angle = spin;
-      spin = 0;
-      const zoom = current.zoom;
-      current.zoom = true;
-      render(0);
-      scene.remove(hero.g);
-      hero = liveHero;
-      hero.g.visible = true;
-      const thumb = document.createElement("canvas"),
-        source = r.domElement;
-      thumb.width = thumb.height = 80;
-      const ctx = thumb.getContext("2d"),
-        size = Math.min(source.width, source.height) * 0.82;
-      ctx.fillStyle = "#174b43";
-      ctx.fillRect(0, 0, 80, 80);
-      ctx.drawImage(
-        source,
-        (source.width - size) / 2,
-        (source.height - size) / 2,
-        size,
-        size,
-        0,
-        0,
-        80,
-        80,
-      );
-      spin = angle;
-      current.zoom = zoom;
-      return thumb.toDataURL("image/webp", 0.8);
-    },
     dispose() {
       disposed = true;
       observer.disconnect();

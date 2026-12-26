@@ -15,7 +15,7 @@ uniqueTreasures.forEach((name, i) =>
 );
 export function artwork(name) {
   const [sheet, index] = art.get(name);
-  return `<i class="cardArt" aria-hidden="true" style="background-image:url(art/cards/${sheet}.webp);background-position:${(index % 5) * 25}% ${Math.floor(index / 5) * 25}%"></i>`;
+  return `<i class="cardArt" aria-hidden="true" style="background-image:url(art/cards/${sheet}.webp?v=10);background-position:${(index % 5) * 25}% ${Math.floor(index / 5) * 25}%"></i>`;
 }
 const colors = {
   Class: "#7145a2",

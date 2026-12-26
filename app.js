@@ -5,12 +5,12 @@ import {
   appearance,
   portrait,
   safePortrait,
-} from "./avatar.js?v=9";
-import { catalog } from "./catalog.js?v=9";
+} from "./avatar.js?v=10";
+import { catalog } from "./catalog.js?v=10";
 import * as loot from "./loot.js?v=9";
-import { dungeon, instructions } from "./dungeon.js?v=9";
+import { dungeon, instructions } from "./dungeon.js?v=10";
 import { pieceNames, walkTime, throwTime } from "./motion.js?v=3";
-import { home, sky, icon } from "./home.js?v=9";
+import { home, sky, icon } from "./home.js?v=10";
 import {
   start,
   move as cityMove,

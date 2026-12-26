@@ -71,7 +71,7 @@ export function home() {
     card(
       "loot",
       "<span>Loot</span>bound",
-      "loot.webp?v=5",
+      "loot.webp?v=10",
       "Dungeon adventure",
       "Kick down doors. Battle beasts. Grab loot.",
     ) +

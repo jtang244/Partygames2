@@ -1,3 +1,4 @@
+import { sprite } from "./sprites.js?v=10";
 export const skins = [
   "#ffdfbe",
   "#f4bc8d",
@@ -81,6 +82,18 @@ export function appearance(input, gender = "Male") {
     }),
   );
 }
+function picture(a, piece, field) {
+  return sprite(
+    a,
+    {
+      skin: skins[a.skin],
+      hair: hairColors[a.hair],
+      iris: eyes[a.iris],
+      scarf: paints[piece] ?? paints[0],
+    },
+    field,
+  );
+}
 const sections = {
   Hero: ["build"],
   Face: ["face", "skin", "detail"],
@@ -105,7 +118,7 @@ export function editor(root, user, choices) {
     .map((t) => `<button data-group="${t}">${t}</button>`)
     .join(
       "",
-    )}</div><div class="customBody"><div class="heroFields"><div class="presetRow">${["Male", "Female"].map((g) => `<button data-gender="${g}"><img src="art/${g.toLowerCase()}.webp" alt="">${g}</button>`).join("")}</div><div class="customRow"><b>Color</b><div class="swatches">${choices}</div></div></div><div class="traits"></div></div><button class="btn blue" data-a="saveHero">Save hero</button>`;
+    )}</div><div class="customBody"><div class="heroFields"><div class="presetRow">${["Male", "Female"].map((g) => `<button data-gender="${g}"><img alt="">${g}</button>`).join("")}</div><div class="customRow"><b>Color</b><div class="swatches">${choices}</div></div></div><div class="traits"></div></div><button class="btn blue" data-a="saveHero">Save hero</button>`;
   const stage = root.querySelector(".preview3d");
   const selects = root.querySelector(".heroFields");
   const controls = root.querySelector(".traits");
@@ -135,7 +148,7 @@ export function editor(root, user, choices) {
             .map((choice, i) => {
               const content = names
                 ? ""
-                : `<img src="art/features/${key}${i}.webp" alt="" draggable="false"><span>${choice}</span>`;
+                : `<img alt="" draggable="false"><span>${choice}</span>`;
               const attr = names
                 ? `aria-label="${names[i]}" style="--swatch:${choice}"`
                 : "";
@@ -155,6 +168,20 @@ export function editor(root, user, choices) {
           ),
         );
     }
+    if (active === "Hero") {
+      selects.querySelectorAll("[data-gender]").forEach((button) => {
+        button.querySelector("img").src = picture(
+          drafts[button.dataset.gender],
+          piece,
+          "preset",
+        );
+      });
+    }
+    controls.querySelectorAll(".pictured img").forEach((img) => {
+      const { trait, index } = img.parentElement.dataset;
+      const option = { ...draft, [trait]: +index };
+      img.src = picture(option, piece, trait);
+    });
     view?.show(
       {
         zoom: active !== "Hero",
@@ -184,7 +211,7 @@ export function editor(root, user, choices) {
     update();
   };
   update();
-  import("./vault.js?v=9")
+  import("./vault.js?v=10")
     .then(({ vault }) => {
       if (disposed) return;
       view = vault(stage, { editing: true });
@@ -198,7 +225,7 @@ export function editor(root, user, choices) {
       piece,
       gender,
       avatar: { ...draft },
-      portrait: view?.portrait(),
+      portrait: picture(draft, piece),
     }),
     dispose() {
       disposed = true;
@@ -215,5 +242,4 @@ export function safePortrait(value) {
     : null;
 }
 export const portrait = (u) =>
-  safePortrait(u.portrait) ||
-  (u.gender === "Female" ? "art/female.webp" : "art/male.webp");
+  safePortrait(u.portrait) || picture(appearance(u.avatar, u.gender), u.piece);

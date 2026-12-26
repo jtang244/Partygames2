@@ -11,7 +11,7 @@ test("Every distinct card has a unique illustration on a shipped sheet", () => {
   assert.equal(pictures.size, names.size);
   for (const picture of pictures) {
     const [, src, x, y] = picture.match(
-      /url\((art\/cards\/\w+\.webp)\);background-position:(\d+)% (\d+)%/,
+      /url\((art\/cards\/\w+\.webp)\?v=\d+\);background-position:(\d+)% (\d+)%/,
     );
     assert(existsSync(new URL(src, import.meta.url)));
     for (const offset of [x, y])
