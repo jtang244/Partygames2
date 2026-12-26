@@ -1,0 +1,15 @@
+# Boardly
+
+A mobile-first board game library. City Tycoon is the only playable title in this release. The other cards preview future games.
+
+Open **Play now** to host a room, join one, or play on one device against friends or computer opponents. There are 2–6 seats. Keep the host tab open and in the foreground. A host can replace an absent player with a computer on their turn. Games are stored in memory and end when the host leaves or reloads.
+
+City Tycoon is an original property game. Use **How to play** for the full rules. Tap a block to inspect it. Rotate the 3D board or use the overhead camera. The game falls back to a flat board if WebGL 2 is unavailable.
+
+## Hosting
+
+Serve this folder as static files over HTTPS. GitHub Pages can publish directly from the root of main. All artwork, typefaces and browser dependencies are bundled. Online rooms use PeerJS Cloud for signaling and WebRTC data channels. Network restrictions or public relay outages can prevent connections. Use nicknames, share room codes only with invited players and play with people you trust. The host controls the game state.
+
+## Development
+
+Run `python3 -m http.server 8080` here and open http://localhost:8080. Run `node --test rules.test.js` with Node 20 or later. To rebuild the Three.js subset use `npx esbuild three-entry.js --bundle --minify --format=esm --outfile=vendor/three.js` with three 0.170.0 installed. Third-party licenses are included in vendor.
