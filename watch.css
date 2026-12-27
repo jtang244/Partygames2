@@ -1,0 +1,378 @@
+@media (min-width: 960px) {
+  .shelf {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: min(1360px, 96%);
+    gap: 16px;
+  }
+  .shelf .boxArt .logo {
+    font-size: clamp(39px, 4.6vw, 66px);
+  }
+  .shelf .boxArt button {
+    font-size: clamp(15px, 1.5vw, 19px);
+  }
+  .shelf .tag {
+    font-size: clamp(13px, 1.2vw, 16px);
+  }
+  .shelf .specs {
+    font-size: clamp(14px, 1.3vw, 17px);
+  }
+  .shelf .boxArt img {
+    height: min(32svh, 300px);
+  }
+}
+.boxArt.watch {
+  color: #fff4cb;
+  background: #0a132d;
+  box-shadow: 0 6px #392658;
+  --ink: #1f1747;
+}
+.boxArt.watch .dust {
+  background:
+    linear-gradient(#060f27fb, transparent 43%, transparent 54%, #0c0c29db 82%),
+    url(art/watch.webp) center 52% / cover;
+  image-rendering: pixelated;
+}
+.boxArt.watch .dust:before {
+  display: none;
+}
+.boxArt.watch img {
+  opacity: 0;
+}
+.boxArt.watch .logo,
+.boxArt.watch .tag,
+.boxArt.watch .specs {
+  text-shadow: 0 2px 4px #010823;
+}
+.boxArt.watch .logo {
+  font-family: Georgia, serif;
+  letter-spacing: -0.05em;
+}
+.boxArt.watch .logo span {
+  color: #ffc66b;
+}
+.boxArt.watch .primary {
+  background: #b454a9;
+  box-shadow: 0 4px #642953;
+  border-color: #e79aca;
+}
+body:has(.wBox) {
+  background: #080f24;
+}
+body:has(.wBox) header {
+  background: #0b152d;
+  border-bottom: 1px solid #3e415f;
+  --ink: #ffdc95;
+}
+body:has(.wBox) .roundNum {
+  font-size: 20px;
+  color: #ffde97;
+}
+body:has(.wBox) .roundNum small {
+  font-size: 14px;
+}
+.wBox {
+  --teal: #72e7cc;
+  --gold: #ffd887;
+  position: relative;
+  isolation: isolate;
+  margin: auto;
+  width: min(95%, 550px);
+  color: #f7eeeb;
+  display: grid;
+  gap: 13px;
+  padding: 15px 0 48px;
+  overflow-wrap: anywhere;
+}
+.wBox:before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(#07103248, #090f21cd),
+    url(art/watch.webp) center 48% / cover;
+  image-rendering: pixelated;
+}
+.wBox h2,
+.wBox h3 {
+  color: var(--gold);
+  font:
+    bold 25px Georgia,
+    serif;
+}
+.wBox h3 {
+  font-size: 21px;
+  color: var(--teal);
+}
+.wBox small,
+.wBox p,
+.wMinor {
+  color: #c9cce2;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.wBox small {
+  font-size: 13px;
+  display: block;
+}
+.wPanel {
+  background: #101a34f7;
+  border: 1px solid #706687;
+  box-shadow:
+    0 4px #080e23,
+    inset 0 0 0 3px #16213e;
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 18px;
+  min-width: 0;
+}
+.wPanel .code,
+.wPanel .link {
+  color: var(--gold);
+}
+.wPanel summary {
+  cursor: pointer;
+  color: var(--gold);
+  padding: 3px;
+}
+.wPanel .between {
+  gap: 4px;
+}
+.wSeat,
+.wBtn,
+.wMinor {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.wMinor {
+  justify-content: space-between;
+  font-size: 13px;
+}
+.wMinor span {
+  flex: none;
+}
+.wSeat,
+.wBtn {
+  border-radius: 10px;
+  background: #222e51;
+  min-height: 46px;
+  text-align: left;
+  font-size: 15px;
+  padding: 6px 9px;
+  min-width: 0;
+}
+.wSeat b,
+.wSeat small,
+.wIdentity small {
+  color: var(--teal);
+}
+.wSeat span,
+.wOption span {
+  flex: 1;
+  min-width: 0;
+}
+.wSeat .close {
+  width: 30px;
+  height: 33px;
+  flex: none;
+  background: #111b36;
+}
+.wSeat .close svg {
+  width: 18px;
+}
+.wGrid,
+.wPair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.wPair {
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+}
+.wBtn {
+  font-size: 16px;
+  font-weight: bold;
+  border: 1px solid #535f85;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.2;
+}
+.wGrid .wBtn {
+  font-size: 15px;
+}
+.wBtn.amber {
+  color: #342133;
+  background: linear-gradient(#ffeab0, #ffbe61);
+  border-color: #ffdf95;
+  box-shadow: 0 3px #be6936;
+}
+.wBtn.green,
+.wBtn[aria-pressed="true"] {
+  background: #124448;
+  border-color: var(--teal);
+  color: #fff;
+}
+.wBtn.red {
+  background: #742b51;
+  border-color: #e9889c;
+}
+.wBtn.wText {
+  font-size: 15px;
+  color: #a6dedf;
+  border: 0;
+  background: none;
+  min-height: 40px;
+}
+.wOption {
+  display: flex;
+  text-align: left;
+  gap: 10px;
+  padding: 7px 8px;
+}
+.wOption:disabled[aria-pressed="true"] {
+  opacity: 1;
+}
+.wCheck {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  box-shadow: inset 0 0 0 2px #6c7c9a;
+  border-radius: 6px;
+}
+.wOption[aria-pressed="true"] .wCheck {
+  box-shadow: none;
+  background: var(--teal);
+  color: #182143;
+  text-align: center;
+}
+.wOption[aria-pressed="true"] .wCheck:after {
+  content: "✓";
+}
+.wFaction,
+.wIdentity,
+.wSummary,
+.wParty {
+  display: grid;
+  gap: 7px;
+}
+.wBox .violet {
+  --teal: #ffa5c9;
+}
+.violet .wBtn[aria-pressed="true"] {
+  background: #482044;
+}
+.wIdentity,
+.wParty {
+  justify-items: center;
+  text-align: center;
+  background: linear-gradient(145deg, #21375c, #151431);
+  border-radius: 14px;
+  padding: 15px;
+}
+.wIdentity b {
+  color: var(--teal);
+}
+.wIdentity .watchArt {
+  width: clamp(96px, 18dvh, 180px);
+  border: 2px solid var(--teal);
+  border-radius: 16px;
+}
+.watchArt {
+  display: block;
+  width: 50px;
+  aspect-ratio: 1;
+  flex: none;
+  background: url(art/watch-roles.webp) 0 0/300% 300%;
+  image-rendering: pixelated;
+  border-radius: 7px;
+}
+.wSeat .watchArt {
+  width: 36px;
+}
+.wSummary {
+  padding: 10px 0;
+  border-top: 1px solid #455778;
+}
+.wVotes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.wVotes span {
+  background: #133a44;
+  color: #89ebd4;
+  font-size: 13px;
+  padding: 5px 7px;
+  border-radius: 6px;
+}
+.wVotes .no {
+  color: #ffbfd2;
+  background: #511f41;
+}
+.wScore {
+  display: flex;
+  justify-content: space-between;
+  text-shadow: 0 2px 4px #081421;
+  font-size: 18px;
+  padding: 4px 14px 10px;
+}
+.wScore div {
+  color: var(--teal);
+}
+.wScore div + div {
+  color: #ffa5c9;
+}
+.wScore span {
+  display: flex;
+  gap: 12px;
+  padding: 6px 0;
+}
+.wScore i {
+  display: block;
+  width: 14px;
+  height: 14px;
+  transform: rotate(45deg);
+  background: #111c33;
+  border: 2px solid currentColor;
+}
+.wScore .lit {
+  background: currentColor;
+  box-shadow: 0 0 10px currentColor;
+}
+@media (max-width: 375px) {
+  .wPanel {
+    padding: 11px;
+  }
+  .wSeat {
+    font-size: 13px;
+    gap: 5px;
+    padding: 4px 5px;
+  }
+  .wBox .code {
+    font-size: 21px;
+  }
+}
+@media (min-width: 781px) and (max-width: 959px) {
+  .shelf .watch {
+    grid-column: 1/-1;
+    width: calc(50% - 12px);
+    justify-self: center;
+  }
+}
+@media (min-width: 781px) {
+  .boxArt.loot .dust {
+    background:
+      linear-gradient(
+        #06292b 23%,
+        transparent 38%,
+        transparent 61%,
+        #06292b 77%
+      ),
+      url(art/loot.webp?v=10) center no-repeat;
+    background-size:
+      100% 100%,
+      max(100%, min(64svh, 620px)) auto;
+  }
+}

@@ -1,3 +1,5 @@
+import * as watch from "./watch.js?v=11";
+import { watchLobby, watchTable, watchRules } from "./watch-ui.js?v=11";
 import { seatState } from "./adventure.js?v=9";
 import {
   paints,
@@ -6,11 +8,11 @@ import {
   portrait,
   safePortrait,
 } from "./avatar.js?v=10";
-import { catalog } from "./catalog.js?v=10";
+import { catalog } from "./catalog.js?v=11";
 import * as loot from "./loot.js?v=9";
-import { dungeon, instructions } from "./dungeon.js?v=10";
+import { dungeon, instructions } from "./dungeon.js?v=11";
 import { pieceNames, walkTime, throwTime } from "./motion.js?v=3";
-import { home, sky, icon } from "./home.js?v=10";
+import { home, sky, icon } from "./home.js?v=11";
 import {
   start,
   move as cityMove,
@@ -32,10 +34,14 @@ import {
 } from "./rules.js?v=3";
 let selected = "city",
   quest;
+let tableWatch;
+const isWatch = () => (room?.game ?? selected) === "watch";
+const limit = () => (isWatch() ? 10 : 6);
 const isLoot = () => (room?.game ?? selected) === "loot";
 const actor = (s) => (s.kind === "loot" ? loot.actor(s) : cityActor(s));
 const move = (s, a) => (s.kind === "loot" ? loot.move(s, a) : cityMove(s, a));
-const gameTitle = () => (isLoot() ? "Lootbound" : "City Tycoon");
+const gameTitle = () =>
+  isWatch() ? "Veilwatch" : isLoot() ? "Lootbound" : "City Tycoon";
 
 const $ = (q) => document.querySelector(q),
   main = $("main"),
@@ -103,7 +109,7 @@ function bar() {
   if (room?.s) {
     main.insertAdjacentHTML(
       "beforebegin",
-      `<header class="playing"><div class="bar"><button class="back" data-a="leave" aria-label="Leave game">${icon("back")}</button><span class="roundNum">${isLoot() ? `Lootbound <small>Round ${room.s.round}</small>` : `Round ${room.s.round} <small>/ ${room.s.max}</small>`}</span><div class="row"><button aria-label="Toggle sound" data-a="sound">${icon(sound ? "sound" : "mute")}</button><button aria-label="Rules" data-a="help">${icon("help")}</button></div></div></header>`,
+      `<header class="playing"><div class="bar"><button class="back" data-a="leave" aria-label="Leave game">${icon("back")}</button><span class="roundNum">${isWatch() ? `Veilwatch <small>Voyage ${room.s.round}</small>` : isLoot() ? `Lootbound <small>Round ${room.s.round}</small>` : `Round ${room.s.round} <small>/ ${room.s.max}</small>`}</span><div class="row"><button aria-label="Toggle sound" data-a="sound">${icon(sound ? "sound" : "mute")}</button><button aria-label="Rules" data-a="help">${icon("help")}</button></div></div></header>`,
     );
     return;
   }
@@ -121,10 +127,12 @@ function library() {
 function play() {
   pop(
     gameTitle(),
-    `<p class="muted">2–6 players · ${isLoot() ? "Dungeon adventure" : "Property trading"}</p>${nameField()}${btn("host", icon("plus") + "Host a room", "btn primary")}${btn("join", icon("join") + "Join a room")}${btn("local", icon("people") + "Play locally or vs computer", "light")}`,
+    `<p class="muted">${isWatch() ? "5–10" : "2–6"} players · ${isWatch() ? "Hidden roles" : isLoot() ? "Dungeon adventure" : "Property trading"}</p>${nameField()}${btn("host", icon("plus") + "Host a room", "btn primary")}${btn("join", icon("join") + "Join a room")}${btn("local", icon("people") + "Play locally or vs computer", "light")}`,
   );
 }
 function help() {
+  if (isWatch())
+    return pop("How to play", watchRules + btn("close", "Got it", "btn blue"));
   if (isLoot())
     return pop(
       "How to play",
@@ -176,6 +184,7 @@ function disconnect() {
 function leave() {
   quest?.dispose();
   quest = null;
+  tableWatch = undefined;
   disconnect();
   clearTimeout(botTimer);
   clearTimeout(arrivalTimer);
@@ -209,7 +218,7 @@ function fail(msg) {
   }
   pop(
     "Room unavailable",
-    `<p>${esc(msg)}</p>${btn(isLoot() ? "play:loot" : "play", "Back to game options")}`,
+    `<p>${esc(msg)}</p>${btn(isWatch() ? "play:watch" : isLoot() ? "play:loot" : "play", "Back to game options")}`,
   );
 }
 function network(code, name) {
@@ -272,7 +281,7 @@ function network(code, name) {
       me = 0;
       room = {
         game: selected,
-        edition: "Quick",
+        edition: isLoot() ? "Expanded" : "Quick",
         code,
         players: [player(name)],
         max: 12,
@@ -315,7 +324,7 @@ function network(code, name) {
         if (
           typeof key !== "string" ||
           key.length !== 36 ||
-          (i < 0 && (room.s || room.players.length >= 6)) ||
+          (i < 0 && (room.s || room.players.length >= limit())) ||
           (i >= 0 && connections[i]?.open)
         ) {
           c.send({
@@ -333,6 +342,11 @@ function network(code, name) {
         room.players[i].offline = false;
         c.on("data", (d) => {
           const k = connections.indexOf(c);
+          if (isWatch()) {
+            if (k >= 1 && room?.s && watch.move(room.s, k, d?.a, d?.rev))
+              publish();
+            return;
+          }
           if (k >= 1 && !room?.s && Number.isInteger(d?.pick)) {
             changePiece(k, d.pick, d.hero);
             return;
@@ -363,7 +377,12 @@ function publish() {
   connections.forEach((c, i) => {
     if (c?.open)
       c.send({
-        room: room.s?.edition ? { ...room, s: seatState(room.s, i) } : room,
+        room:
+          isWatch() && room.s
+            ? { ...room, s: watch.forSeat(room.s, i) }
+            : room.s?.edition
+              ? { ...room, s: seatState(room.s, i) }
+              : room,
         seat: i,
       });
   });
@@ -468,6 +487,11 @@ function seatPiece(i) {
     : '<div class="pieceChoice assigned">' + content + "</div>";
 }
 function lobby() {
+  if (isWatch()) {
+    tableWatch = undefined;
+    main.innerHTML = watchLobby(room, me, { btn, esc, icon });
+    return;
+  }
   let { code, players, max } = room;
   main.innerHTML =
     (isLoot() ? '<div class="groveSky"></div>' : sky()) +
@@ -541,6 +565,32 @@ function stage() {
     },
   );
 }
+function watchPaint() {
+  if (!tableWatch) {
+    dialog.close();
+    tableWatch = watchTable({
+      main,
+      esc,
+      btn,
+      send(p, a, rev) {
+        if (me) host?.send({ a, rev });
+        else if (watch.move(room.s, p, a, rev)) publish();
+      },
+    });
+  }
+  tableWatch.paint(room, me);
+  if (me) return;
+  const s = room.s;
+  const p = s.pending.find((i) => room.players[i].bot);
+  if (p !== undefined)
+    botTimer = setTimeout(
+      () => {
+        if (watch.move(s, p, watch.bot(watch.forSeat(s, p), p), s.rev))
+          publish();
+      },
+      s.phase === "propose" ? 950 : 320,
+    );
+}
 function paint() {
   bar();
   clearTimeout(botTimer);
@@ -548,10 +598,22 @@ function paint() {
     lobby();
     return;
   }
+  if (isWatch()) return watchPaint();
   if (isLoot()) {
     if (!quest) {
       dialog.close();
-      quest = dungeon({ main, btn, esc, icon, beep, canPlay, act, publish });
+      quest = dungeon({
+        main,
+        btn,
+        esc,
+        icon,
+        beep,
+        canPlay,
+        act,
+        publish,
+        pop,
+        dialog,
+      });
     }
     quest.paint(room, me);
     return;
@@ -878,8 +940,15 @@ document.addEventListener("click", async (e) => {
     case "local":
       room = {
         game: selected,
-        edition: "Quick",
-        players: [player(nickname()), player("Penny", true, 1)],
+        edition: isLoot() ? "Expanded" : "Quick",
+        players: isWatch()
+          ? [
+              player(nickname()),
+              ...["Penny", "Pip", "Chip", "Kit"].map((n, j) =>
+                player(n, true, j + 1),
+              ),
+            ]
+          : [player(nickname()), player("Penny", true, 1)],
         max: 12,
       };
       dialog.close();
@@ -926,15 +995,24 @@ document.addEventListener("click", async (e) => {
       break;
     case "save":
     case "addbot":
-      if (room.players.length < 6) {
+      if (!me && !room.s && room.players.length < limit()) {
         const k = room.players.length;
         room.players.push(
           key === "save"
             ? player($("#new").value.trim() || "Player " + (k + 1))
             : player(
-                ["Penny", "Pip", "Chip", "Kit", "Ace", "Rio"].find(
-                  (n) => !room.players.some((p) => p.name === n),
-                ) || "Bot",
+                [
+                  "Penny",
+                  "Pip",
+                  "Chip",
+                  "Kit",
+                  "Ace",
+                  "Rio",
+                  "Fern",
+                  "Ivy",
+                  "Gale",
+                  "Ash",
+                ].find((n) => !room.players.some((p) => p.name === n)) || "Bot",
                 true,
               ),
         );
@@ -997,19 +1075,43 @@ document.addEventListener("click", async (e) => {
       }
       break;
     }
+    case "watch": {
+      if (!room || !isWatch()) break;
+      const param = a.split(":")[2];
+      if (!room.s && !me) {
+        const list = room.lineup ?? watch.defaults;
+        if (arg === "reset") room.lineup = watch.defaults;
+        else if (arg === "role" && watch.specials.includes(param)) {
+          const next = list.filter((r) => r !== param);
+          if (next.length === list.length) {
+            next.push(param);
+            if (!watch.valid(Math.max(5, room.players.length), next)) break;
+          }
+          room.lineup = next;
+        }
+        publish();
+      } else if (arg === "again" && !me && room.s?.phase === "over") {
+        delete room.s;
+        publish();
+      } else tableWatch?.click(arg, param);
+      break;
+    }
     case "start":
-      room.s = isLoot()
-        ? loot.start(
-            room.players.length,
-            room.players.map((u) => u.piece),
-            room.players.map((u) => u.gender),
-            room.edition,
-          )
-        : start(room.players.length, room.max);
+      if (me || room.s) break;
+      room.s = isWatch()
+        ? watch.start(room.players.length, room.lineup)
+        : isLoot()
+          ? loot.start(
+              room.players.length,
+              room.players.map((u) => u.piece),
+              room.players.map((u) => u.gender),
+              room.edition,
+            )
+          : start(room.players.length, room.max);
       publish();
       break;
     case "quest":
-      quest?.click(a.slice(6));
+      quest?.click(a.slice(6), e.target.closest("button"));
       break;
     case "do":
       dialog.close();

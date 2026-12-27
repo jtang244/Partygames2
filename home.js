@@ -55,10 +55,10 @@ export function home() {
   const card = (key, name, art, genre, tag) => `<section class="boxArt ${key}">
  ${key === "city" ? sky() : '<div class="dust" aria-hidden="true"></div>'}
  <h1 class="logo">${name}</h1>
- <div class="specs">${icon("people")}2–6 players<i></i>${genre}</div>
+ <div class="specs">${icon("people")}${key === "watch" ? "5–10" : "2–6"} players<i></i>${genre}</div>
  <img src="art/${art}" alt="">
  <p class="tag">${tag}</p>
- <div class="row"><button class="btn primary" data-a="play${key === "city" ? "" : ":loot"}">${icon("play")}Play now</button><button class="btn" data-a="help${key === "city" ? "" : ":loot"}">${icon("help")}How to play</button></div></section>`;
+ <div class="row"><button class="btn primary" data-a="play${key === "city" ? "" : ":" + key}">${icon("play")}Play now</button><button class="btn" data-a="help${key === "city" ? "" : ":" + key}">${icon("help")}How to play</button></div></section>`;
   return (
     '<div class="shelf">' +
     card(
@@ -74,6 +74,13 @@ export function home() {
       "loot.webp?v=10",
       "Dungeon adventure",
       "Kick down doors. Battle beasts. Grab loot.",
+    ) +
+    card(
+      "watch",
+      "Veil<span>watch</span>",
+      "watch.webp",
+      "Hidden roles",
+      "Pick a crew. Guard the light. Trust nobody.",
     ) +
     "</div>"
   );

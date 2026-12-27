@@ -1,7 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { artwork, catalog } from "./catalog.js";
+import { start } from "./loot.js";
+import {
+  artwork,
+  catalog,
+  treasurePanel,
+  cardActions,
+  quickCard,
+} from "./catalog.js";
 import { cards } from "./cards.js";
 import { doorTypes } from "./doors.js";
 
@@ -33,5 +40,50 @@ test("The catalog keeps card effects behind the illustrated summary", () => {
   assert.match(
     html,
     /Broad Sword<\/b><\/span><\/summary><div class="cardEffect">1 Hand · Female only · 400 GP/,
+  );
+});
+
+const button = (command) => `<button>${command}</button>`;
+test("Selecting cards separates hand and equipped actions from party inspection", () => {
+  const s = start(2, [], [], "Expanded");
+  Object.assign(s.party[0], {
+    doors: ["Wizard", "Sunleaf", "Mirror Mist"],
+    hand: [3],
+    equipment: [0],
+  });
+  const hand = treasurePanel(s, 0, button, true);
+  for (const action of [
+    "playTrait:Wizard",
+    "collect:Sunleaf",
+    "cast:Mirror Mist:1",
+    "card:3",
+    "sellcard:3",
+    "card:0",
+  ]) {
+    assert(hand.includes(">" + action + "<"));
+  }
+  assert(hand.includes("quest:select"));
+  const other = treasurePanel(s, 0, button, false, false);
+  assert(!other.includes("Wizard"));
+  assert(other.includes("Spiky Knees"));
+  assert(!other.includes("card:0"));
+});
+test("Combat rail only presents usable cards and the current seat's supplies", () => {
+  const s = start(2, [], [], "Expanded");
+  Object.assign(s, { phase: "combat", foe: { id: 0, base: 4 } });
+  s.party[0].hand = [3, 47];
+  const html = cardActions(s, button);
+  assert(html.includes("Pretty Balloons"));
+  assert(!html.includes("Helm of Courage"));
+  assert(html.includes(">drink<"));
+  s.boost = true;
+  assert(!cardActions(s, button).includes(">drink<"));
+  assert.equal(
+    new Set(
+      Array.from({ length: 36 }, (_, i) =>
+        quickCard(i, "Card", "Gear", "", ""),
+      ),
+    ).size,
+    36,
   );
 });

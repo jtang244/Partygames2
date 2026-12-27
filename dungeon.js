@@ -1,7 +1,15 @@
-import { hunts, doors, monsterPower } from "./doors.js?v=9";
+import { hunts, doors } from "./doors.js?v=9";
 import { portrait } from "./avatar.js?v=10";
-import { artwork, treasurePanel, cardActions } from "./catalog.js?v=10";
-import { plays, mayHex, traitActions } from "./adventure.js?v=9";
+import {
+  hand,
+  spread,
+  quickCard,
+  resources,
+  doorCard,
+  treasurePanel,
+  cardActions,
+} from "./catalog.js?v=11";
+import { traitActions } from "./adventure.js?v=9";
 import { blocked, cards } from "./cards.js?v=9";
 import {
   actor,
@@ -26,7 +34,7 @@ export const instructions = `<h3>Lootbound</h3>
 <div class="light tip">Your power is your level plus equipped gear. Fight to roll a six-sided die. Match or beat the monster with your power plus the roll to win a level, a gold coin and an item.</div>
 <p>Before fighting, you may drink one potion for +3 power and also offer the item to a helper for half their power, rounded up. You keep the level and gold. From round 2 the next player can hex your monster for +2. Everyone refills one hex at the start of rounds 3, 6, 9 and so on.</p>
 <p>Run away on a roll of 3 or higher and sneak off with an item. Lose a fight or get caught and lose a level. At level 1 you lose a potion, then a coin if out of potions.</p>
-<p>Open Loadout before kicking or after an encounter to equip or sell items. Spend 3 gold to brew a potion. Tap a party member to inspect their gear.</p>
+<p>Tap a card to inspect it and choose an action. Gold corners mark playable cards. Open Loadout to see your hand, equipped items and supplies. Spend 3 gold to brew a potion. Tap a party member to inspect their gear.</p>
 <h3>Quick</h3><p>At a cache, take an item or hunt a random monster. Six relics have gender requirements. You can sell any item. Duplicate loot and items beyond the six in your pack turn into 2 gold.</p>
 <h3>Expanded · 70 treasures</h3><p>Start with four Door cards and four treasures. A face-up monster attacks. A curse takes effect immediately. Keep a class or race card until you play it. If there’s no fight, loot a face-down Door card or hunt a monster from your hand.</p>
 <p>Use Loadout to cast held curses, collect supplies or play cards before kicking, after a peaceful door or at the end of your turn. Keep one class and one race in play. Replacing or discarding a card returns incompatible gear to your hand.</p>
@@ -49,9 +57,19 @@ const tabs = [
   ["party", "people", "Party"],
   ["log", "log", "Log"],
 ];
-export function dungeon({ main, btn, icon, esc, beep, canPlay, act, publish }) {
-  let showCards = false,
-    room,
+export function dungeon({
+  main,
+  btn,
+  icon,
+  esc,
+  beep,
+  canPlay,
+  act,
+  publish,
+  pop,
+  dialog,
+}) {
+  let room,
     me,
     s,
     rev = -1,
@@ -128,12 +146,17 @@ export function dungeon({ main, btn, icon, esc, beep, canPlay, act, publish }) {
         room.players[p].bot ? name(p) + " · CPU" : "Waiting for " + who(p),
         esc(s.message),
       );
-    const hasCards = s.edition && plays(s).length;
-    const openCards = hasCards ? button("cards", "Play card", "upgrade") : "";
-    if (showCards)
-      return (
-        title("Play a card") + button("back", "Back") + cardActions(s, button)
-      );
+    const shared = !room.code && room.players.filter((u) => !u.bot).length > 1;
+    const privateHand = () =>
+      shared
+        ? button("gear", "Show hand", "upgrade")
+        : spread(hand(s, h, button, true), "cardRail");
+    const responses = () => {
+      const actions = cardActions(s, button);
+      return shared && actions
+        ? button("gear", "Show cards", "upgrade")
+        : actions;
+    };
     switch (s.phase) {
       case "die":
       case "curse":
@@ -145,18 +168,17 @@ export function dungeon({ main, btn, icon, esc, beep, canPlay, act, publish }) {
             s.phase === "die"
               ? button("keep", "Keep " + s.die)
               : button("pass", "Pass"),
-            openCards,
-          )
+          ) +
+          responses()
         );
 
       case "door":
         return (
-          title(
-            room.code ? "Your turn" : name(s.t) + "’s turn",
-            s.edition
-              ? "Play cards in Loadout."
-              : "Defeat monsters to reach level 7.",
-          ) + primary("kick", "Kick down door", "sword")
+          (s.edition
+            ? ""
+            : title(room.code ? "Your turn" : name(s.t) + "’s turn")) +
+          primary("kick", "Kick down door", "sword") +
+          (s.edition ? privateHand() : "")
         );
       case "returnLoot":
         return (
@@ -174,21 +196,12 @@ export function dungeon({ main, btn, icon, esc, beep, canPlay, act, publish }) {
           const face = s.opened && doors[s.opened];
           if (hunting)
             return (
-              title("Choose a monster") +
-              held
-                .map((n) =>
-                  button(
-                    "hunt:" + n,
-                    artwork(n) +
-                      n +
-                      " · " +
-                      monsterPower(h, doors[n].id) +
-                      " power",
-                    "member",
-                  ),
-                )
-                .join("") +
-              button("back", "Back")
+              button("back", "Back") +
+              spread(
+                held.map((n) =>
+                  doorCard(n, h, button("hunt:" + n, "Hunt", "upgrade")),
+                ),
+              )
             );
           const play =
             face &&
@@ -196,8 +209,18 @@ export function dungeon({ main, btn, icon, esc, beep, canPlay, act, publish }) {
             traitActions(h).find((o) => o.action === "playTrait:" + face.name);
           const fresh = face && s.rev === s.openedRev;
           return (
-            `<div class="doorReveal">${face ? artwork(face.name) : ""}<div>${title(fresh ? face.name : "Open door", fresh ? face.type : esc(s.message))}</div></div>` +
-            (play ? button(play.action, play.label, "upgrade") : "") +
+            (fresh
+              ? spread(
+                  [
+                    doorCard(
+                      face.name,
+                      h,
+                      play ? button(play.action, play.label, "upgrade") : "",
+                    ),
+                  ],
+                  "singleCard",
+                )
+              : title("Open door", esc(s.message))) +
             row(
               primary("take", "Loot room"),
               held.length ? button("hunts", "Hunt") : "",
@@ -216,11 +239,8 @@ export function dungeon({ main, btn, icon, esc, beep, canPlay, act, publish }) {
               ? "Play a card or pass the fight to " + name(s.t) + "."
               : "Add 2 power to the monster facing " + name(s.t) + ".",
           ) +
-          row(
-            mayHex(s, p) ? primary("hex", "Hex +2") : "",
-            button("pass", "Pass"),
-            openCards,
-          )
+          button("pass", "Pass") +
+          responses()
         );
       case "request":
         return (
@@ -271,20 +291,11 @@ export function dungeon({ main, btn, icon, esc, beep, canPlay, act, publish }) {
           row(
             primary("fight", "Fight", "sword"),
             button("run", "Run away"),
-            openCards,
-          ) +
-          row(
-            h.potions && !s.boost
-              ? button(
-                  "drink",
-                  icon("potion") + "Drink +3 (" + h.potions + ")",
-                  "smallBtn",
-                )
-              : "",
             !s.asked && !s.double
-              ? button("help", icon("people") + "Ask for help", "smallBtn")
+              ? button("help", icon("people") + "Help", "smallBtn")
               : "",
-          )
+          ) +
+          responses()
         );
       }
       case "end":
@@ -297,6 +308,7 @@ export function dungeon({ main, btn, icon, esc, beep, canPlay, act, publish }) {
               fled: s.caught ? "Caught!" : "Escaped!",
             }[s.result] || "Loot secured",
             s.lastLoot &&
+              !shared &&
               s.lootSeat === baseSeat() &&
               !room.players[s.t].bot &&
               s.rev === s.lootRev
@@ -304,11 +316,12 @@ export function dungeon({ main, btn, icon, esc, beep, canPlay, act, publish }) {
               : esc(s.message),
           ) +
           row(
-            upgrade(h)
-              ? button("gear", s.edition ? "Loadout" : "Equip loot", "upgrade")
+            !s.edition && upgrade(h)
+              ? button("gear", "Equip loot", "upgrade")
               : "",
             primary("end", "End turn"),
-          )
+          ) +
+          (s.edition ? privateHand() : "")
         );
     }
   }
@@ -323,26 +336,40 @@ export function dungeon({ main, btn, icon, esc, beep, canPlay, act, publish }) {
         canPlay() && seat === actor(s),
         seat === baseSeat() && !room.players[seat].bot,
       );
-    const item = (i) =>
-      `<div class="gearLine"><div><small>${slots[slot(i)]}${requirement(i) ? " · " + requirement(i) + " only" : ""}</small>${itemName(i)}</div><b>+${bonus(i)}</b></div>`;
+    const item = (i, moves = "") =>
+      quickCard(
+        i,
+        itemName(i),
+        slots[slot(i)],
+        "+" + bonus(i),
+        requirement(i) ? requirement(i) + " only" : "",
+        moves,
+      );
     return (
-      `<div class="supplies"><span>${h.coins} gold</span><span>${h.potions} potion${h.potions === 1 ? "" : "s"}</span><span>${h.hexes} hex</span></div>
- <div class="equipped">${h.worn.map(item).join("")}</div>
- <h3>Backpack · ${h.bag.length}/6</h3>` +
-      (h.bag
-        .map(
-          (i, j) =>
-            `<div class="pack">${item(i)}${change ? (canEquip(h, i) ? button("wear:" + j, "Equip", isUpgrade(h, i) ? "upgrade" : "") : "") + button("sell:" + j, "Sell · " + bonus(i)) : ""}</div>`,
-        )
-        .join("") || "<p>Find items behind doors and in battle.</p>") +
-      (change
-        ? h.coins >= 3
-          ? button("brew", "Brew potion · 3 gold", "gold")
-          : "<p>Collect 3 gold to brew a potion.</p>"
-        : seat === baseSeat()
-          ? "<p>Change gear before a kick or after an encounter.</p>"
-          : "") +
-      (change && s.phase === "end" ? button("end", "End turn") : "")
+      "<h3>Equipped</h3>" +
+      spread(
+        h.worn.map((i) => item(i)),
+        "inPlay",
+      ) +
+      "<h3>Backpack · " +
+      h.bag.length +
+      "/6</h3>" +
+      (h.bag.length
+        ? spread(
+            h.bag.map((i, j) =>
+              item(
+                i,
+                change
+                  ? (canEquip(h, i)
+                      ? button("wear:" + j, "Equip", "upgrade")
+                      : "") + button("sell:" + j, "Sell · " + bonus(i))
+                  : "",
+              ),
+            ),
+          )
+        : "<p>Your backpack is empty.</p>") +
+      resources(s, h, button, canPlay() && actor(s) === seat) +
+      (change && s.phase === "end" ? button("end", "End turn", "gold") : "")
     );
   }
   function party() {
@@ -407,10 +434,7 @@ export function dungeon({ main, btn, icon, esc, beep, canPlay, act, publish }) {
               .map((msg) => '<p class="event">' + esc(msg) + "</p>")
               .join("") || "<p>Kick down a door to begin.</p>")
           : actions();
-    panel.classList.toggle(
-      "expanded",
-      tab !== "quest" || asking || showCards || hunting,
-    );
+    panel.classList.toggle("expanded", tab !== "quest" || asking || hunting);
     nav.innerHTML = tabs
       .map(
         ([id, svg, label]) =>
@@ -441,6 +465,7 @@ export function dungeon({ main, btn, icon, esc, beep, canPlay, act, publish }) {
     if (rev === s.rev && busy) return;
     const changed = rev !== s.rev;
     if (changed) {
+      if (dialog.querySelector(".bigCard")) dialog.close();
       clearTimeout(fxTimer);
       clearTimeout(soundTimer);
       const effect = rev < 0 ? "" : s.fx;
@@ -470,7 +495,7 @@ export function dungeon({ main, btn, icon, esc, beep, canPlay, act, publish }) {
         tab = "quest";
         seat = baseSeat();
       }
-      showCards = false;
+
       hunting = false;
       asking = false;
       panel.scrollTop = 0;
@@ -506,13 +531,28 @@ export function dungeon({ main, btn, icon, esc, beep, canPlay, act, publish }) {
         schedule();
       }
     });
-  function click(a) {
+  function click(a, source) {
     if (!ready || busy) return;
+    if (a === "select") {
+      const title = source.querySelector("b").textContent;
+      let badge = source.querySelector("small").textContent;
+      if (badge.startsWith("Monster · ") || badge.includes(" · +"))
+        badge += " power";
+      pop(
+        esc(title),
+        '<div class="cardBadge">' +
+          esc(badge) +
+          "</div>" +
+          source.nextElementSibling.innerHTML,
+      );
+      return;
+    }
+    if (dialog.open && dialog.querySelector(".bigCard")) dialog.close();
     const [key, val] = a.split(":");
     asking = false;
-    showCards = key === "cards";
+
     hunting = key === "hunts";
-    if (showCards || hunting) {
+    if (hunting) {
       tab = "quest";
     } else if (tabs.some(([id]) => id === key)) {
       tab = key;

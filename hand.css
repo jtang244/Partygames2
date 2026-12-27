@@ -1,0 +1,265 @@
+/* Cards in hand, on the table and in the backpack */
+.cardGrid,
+.catalog {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px 7px;
+  align-items: start;
+}
+.cardGrid.cardRail {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  padding: 6px 2px 9px;
+  scrollbar-width: thin;
+  scrollbar-color: #ffdf91 #0b2623;
+}
+.cardRail .playingCard {
+  flex: none;
+  width: clamp(88px, 25vw, 106px);
+  scroll-snap-align: start;
+}
+.singleCard {
+  grid-template-columns: 116px;
+  justify-content: center;
+}
+.paper,
+.catalog .treasureRow {
+  position: relative;
+  width: 100%;
+  padding: 5px 4px 7px;
+  gap: 5px;
+  flex-direction: column;
+  color: #382039;
+  background: linear-gradient(110deg, #fff4ce, #ffedbf 62%, #ffe2aa);
+  border: 2px solid #cb8c4c;
+  box-shadow:
+    0 2px #90552e,
+    inset 0 0 0 2px #fff7d5;
+  border-radius: 9px;
+  min-width: 0;
+}
+.paper {
+  display: grid;
+  grid-template-columns: 100%;
+  grid-template-rows: auto auto 2.2em;
+  justify-items: center;
+  align-items: center;
+  font: 14px/1.08 Fun;
+  overflow: hidden;
+}
+.paper .cardArt {
+  --side: clamp(56px, 16vw, 76px);
+  border-radius: 4px;
+  box-shadow: none;
+}
+.paper small {
+  display: block;
+  color: white;
+  background: var(--suit);
+  border-radius: 4px;
+  padding: 4px 1px;
+  width: 100%;
+  font: 11px/1.1 N;
+  white-space: nowrap;
+}
+.paper b {
+  display: -webkit-box;
+  max-width: 100%;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-weight: 400;
+}
+.playable .paper {
+  border-color: #ffd36d;
+  box-shadow:
+    0 3px #c58032,
+    0 0 7px #fdc55545,
+    inset 0 0 0 1px #b87f47;
+}
+.playable .paper:after {
+  content: "";
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  width: 13px;
+  height: 13px;
+  background: linear-gradient(
+    135deg,
+    transparent 42%,
+    #b36713 43% 51%,
+    #ffb42c 52%
+  );
+}
+.inPlay .paper {
+  background: #d3e9cd;
+  border-color: #8bc59f;
+  box-shadow:
+    0 3px #59917c,
+    inset 0 0 0 1px white;
+}
+.inPlay .playable .paper {
+  border-color: #f6ce73;
+}
+.inPlay .paper .cardArt {
+  box-shadow: 0 0 0 1px #719782;
+}
+.catalog .cardFace:not([open]) summary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  text-align: center;
+}
+.catalog .cardFace:not([open]) summary span {
+  width: 100%;
+  flex: none;
+}
+.catalog .cardFace:not([open]) summary:after {
+  display: none;
+}
+.catalog .cardFace:not([open]) b {
+  font-size: 14px;
+  line-height: 1.07;
+  height: 2.14em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.catalog .cardFace:not([open]) small {
+  font-size: 11px;
+}
+.catalog .cardFace:not([open]) .cardArt {
+  --side: clamp(50px, 15vw, 68px);
+  box-shadow: none;
+}
+.catalog .treasureRow:has([open]) {
+  grid-column: 1/-1;
+  padding: 12px;
+}
+dialog:has(.bigCard) {
+  width: min(330px, 91%);
+  padding: 16px;
+  background: #fff0cd;
+  border: 4px solid #efbc62;
+  box-shadow:
+    inset 0 0 0 3px #a25a32,
+    0 8px #67351f;
+  color: #402338;
+  border-radius: 20px;
+}
+dialog:has(.bigCard) .between {
+  gap: 5px;
+}
+dialog:has(.bigCard) h2 {
+  font-size: 24px;
+  overflow-wrap: anywhere;
+}
+dialog:has(.bigCard) .close {
+  background: #efd6a5;
+  flex: none;
+}
+dialog:has(.bigCard) .stack {
+  gap: 9px;
+}
+.cardBadge {
+  font-size: 15px;
+  text-align: center;
+  padding: 5px;
+  background: #f2d498;
+  border-radius: 7px;
+}
+.bigCard {
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+.bigCard .cardArt {
+  --side: min(52vw, 30dvh, 192px);
+  box-shadow: 0 0 0 2px var(--suit);
+}
+.bigCard .cardEffect {
+  font-size: 16px;
+  margin-top: 0;
+}
+.bigCard em {
+  display: block;
+  color: #922616;
+  font-style: normal;
+  font-size: 14px;
+  margin-top: 7px;
+}
+.bigCard .cardMoves {
+  width: 100%;
+  padding: 0 0 4px;
+}
+.bigCard .cardMoves button {
+  min-width: 94px;
+  min-height: 46px;
+  padding: 7px;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 355px) {
+  .paper {
+    font-size: 13px;
+  }
+  .paper small {
+    font-size: 10px;
+  }
+  .catalog {
+    gap: 7px 4px;
+  }
+  .catalog .cardFace:not([open]) b {
+    font-size: 12px;
+  }
+  dialog:has(.catalog) {
+    padding: 15px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open]:has(.bigCard) {
+    animation: drawCard 0.2s ease-out;
+  }
+  @keyframes drawCard {
+    from {
+      transform: translateY(35px) rotate(-3deg) scale(0.9);
+      opacity: 0.7;
+    }
+  }
+}
+.cardRail {
+  justify-content: safe center;
+}
+.cardGrid:not(.cardRail):has(> .playingCard:only-child) {
+  grid-template-columns: minmax(92px, 33%);
+  justify-content: center;
+}
+.commands:has(.cardRail) {
+  gap: 7px;
+}
+@media (max-height: 670px) {
+  .commands:has(.cardRail) .cardRail .paper .cardArt {
+    --side: 46px;
+  }
+  .commands:has(.cardRail) .cardRail .paper {
+    gap: 3px;
+  }
+  .commands:has(.cardRail) .moves .dBtn {
+    font-size: 15px;
+  }
+}
+.paper .longTitle {
+  font-size: 12px;
+  line-height: 1.02;
+  -webkit-line-clamp: 3;
+}
+@media (max-width: 355px) {
+  .paper .longTitle {
+    font-size: 11px;
+  }
+}

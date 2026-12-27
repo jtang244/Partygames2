@@ -1,10 +1,20 @@
 # Boardly
 
-Boardly includes two original mobile-first 3D games for 2–6 players.
+Boardly includes three mobile-first games. City Tycoon and Lootbound support 2–6 players. Veilwatch supports 5–10.
 
-Open **Play now** to host a room, join one, or play on one device against friends or computer opponents. There are 2–6 seats. Tap a hero or piece in the lobby to change it. Keep the host tab open and in the foreground. A host can replace an absent player with a computer on their turn. Games are stored in memory and end when the host leaves or reloads.
+Open **Play now** to host a room, join one, or play on one device against friends or computer opponents. For City Tycoon or Lootbound, tap your piece or hero in the lobby to change it. Keep the host tab open and in the foreground. A host can replace an absent player with a computer on their turn. Games are stored in memory and end when the host leaves or reloads.
+
+## Veilwatch
+
+A hidden-role game for 5–10 players. The host can toggle seven special roles in the lobby. Remaining seats fill with basic Keepers and Shadows. Use Computer to fill a room or play with one device. Discuss at the table or over a call.
+
+The captain chooses a Cove voyage worth 1 point or a Ridge voyage worth 2 with an extra crew member. Everyone votes in secret before the ballots are revealed. A strict majority approves a crew. Three consecutive rejections give Shadows 1 point. Crew members light or secretly douse the beacon. An unblocked douse scores for Shadows. Otherwise Keepers score. First to 4 wins.
+
+The host browser holds the entire deal. Each guest receives their own role and clues. Only aggregate mission results are shared. In local multiplayer, pass the screen to the named player before opening private information. The voyage log shows each proposal, completed vote and result. The host can return the group to the lobby to change roles and play again.
 
 ## Lootbound
+
+Expanded is the default version. Swipe through your hand during play. Tap an illustrated card to inspect its effects and choose an available action. Cards with a gold corner have actions. Combat and reaction prompts show only eligible cards. Open Loadout for your equipment, full hand or backpack, and supplies. On a shared phone, use Show hand or Show cards after passing the phone.
 
 Race to level 7. Kick down doors, fight monsters, share loot for help, hex a rival or flee. Open Loadout to drag and rotate your hero and manage weapons, helmets, armor and potions. Open Party to inspect other heroes. Equip and sell items before kicking or after the encounter. Use How to play for the full rules.
 
