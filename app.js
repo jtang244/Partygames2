@@ -1,16 +1,18 @@
+import { rulesVersion, rulesFor, configure } from "./modes.js?v=14";
+import { modeSummary, modeSettings, rulesHelp } from "./mode-ui.js?v=14";
 import * as watch from "./watch.js?v=11";
 import { watchLobby, watchTable, watchRules } from "./watch-ui.js?v=11";
-import { seatState } from "./adventure.js?v=13";
+import { seatState } from "./adventure.js?v=14";
 import {
   paints,
   editor,
   appearance,
   portrait,
   safePortrait,
-} from "./avatar.js?v=13";
-import { catalog } from "./catalog.js?v=13";
-import * as loot from "./loot.js?v=13";
-import { dungeon, instructions } from "./dungeon.js?v=13";
+} from "./avatar.js?v=14";
+import { catalog } from "./catalog.js?v=14";
+import * as loot from "./loot.js?v=14";
+import { dungeon, instructions } from "./dungeon.js?v=14";
 import { pieceNames, walkTime, throwTime } from "./motion.js?v=3";
 import { home, sky, icon } from "./home.js?v=12";
 import {
@@ -136,7 +138,8 @@ function help() {
   if (isLoot())
     return pop(
       "How to play",
-      instructions +
+      rulesHelp(room?.rules) +
+        instructions +
         btn("catalog", "Browse cards", "btn") +
         btn("close", "Got it", "btn blue"),
     );
@@ -282,6 +285,7 @@ function network(code, name) {
       room = {
         game: selected,
         edition: isLoot() ? "Expanded" : "Quick",
+        ...(isLoot() ? { rules: rulesFor("Expanded") } : {}),
         code,
         players: [player(name)],
         max: 12,
@@ -296,7 +300,7 @@ function network(code, name) {
     sessionStorage[id] = key;
     const c = (host = net.connect(roomId(code), {
       reliable: true,
-      metadata: { name, key },
+      metadata: { name, key, rulesVersion },
     }));
     c.on("data", (data) => {
       if (peer !== net || host !== c) return;
@@ -305,6 +309,13 @@ function network(code, name) {
       clearTimeout(connecting);
       if (!room || dialog.textContent.includes("Joining room")) dialog.close();
       me = data.seat;
+      if (
+        data.room.game === "loot" &&
+        data.room.rules?.version !== rulesVersion
+      )
+        return fail(
+          "Lootbound versions differ. Check that everyone has the latest version.",
+        );
       room = data.room;
       paint();
     });
@@ -320,6 +331,14 @@ function network(code, name) {
       c.on("open", () => {
         if (peer !== net || !room) return;
         const { name, key } = c.metadata || {};
+        if (isLoot() && c.metadata?.rulesVersion !== rulesVersion) {
+          c.send({
+            error:
+              "Lootbound versions differ. Check that everyone has the latest version.",
+          });
+          setTimeout(() => c.close(), 800);
+          return;
+        }
         let i = secrets.findIndex((x) => x === key);
         if (
           typeof key !== "string" ||
@@ -432,7 +451,7 @@ function editionMenu() {
   const expanded = room.edition === "Expanded";
   return `<div class="edition"><div class="between"><h3>Game version</h3>${btn("catalog", "Card list", "link")}</div>
  ${me ? `<b>${room.edition} · Host’s choice</b>` : `<div class="versionTabs">${loot.editions.map((v) => `<button data-a="edition:${v}" aria-pressed="${v === room.edition}">${v}</button>`).join("")}</div>`}
- <small>${expanded ? "Mixed doors · 70 treasures" : "Fast turns · Three gear slots"}</small></div>`;
+ <small>${expanded ? "Mixed doors · 70 treasures" : "Fast turns · Three gear slots"}</small>${modeSummary(room)}</div>`;
 }
 function piecePicker(i) {
   if (isLoot()) {
@@ -487,6 +506,8 @@ function seatPiece(i) {
     : '<div class="pieceChoice assigned">' + content + "</div>";
 }
 function lobby() {
+  if (me && isLoot() && dialog.open && dialog.querySelector(".modeSettings"))
+    dialog.querySelector(".modeSettings").outerHTML = modeSettings(room, true);
   if (isWatch()) {
     tableWatch = undefined;
     main.innerHTML = watchLobby(room, me, { btn, esc, icon });
@@ -941,6 +962,7 @@ document.addEventListener("click", async (e) => {
       room = {
         game: selected,
         edition: isLoot() ? "Expanded" : "Quick",
+        ...(isLoot() ? { rules: rulesFor("Expanded") } : {}),
         players: isWatch()
           ? [
               player(nickname()),
@@ -1042,9 +1064,36 @@ document.addEventListener("click", async (e) => {
                 .includes(e.target.value.toLowerCase().trim())),
           );
       break;
+    case "tune":
+      if (isLoot() && room && !room.s)
+        pop(
+          "Game mode",
+          modeSettings(room, !!me) +
+            btn(
+              me ? "close" : "applyMode",
+              me ? "Done" : "Save settings",
+              "btn blue",
+            ),
+        );
+      break;
+    case "applyMode": {
+      const panel = dialog.querySelector(".modeSettings");
+      if (!panel || !room || me || room.s || !isLoot()) break;
+      const choice = {
+        edition: room.edition,
+        mode: panel.querySelector("[name=mode]:checked").value,
+      };
+      for (const option of panel.querySelectorAll("input[type=checkbox]"))
+        choice[option.name] = option.checked;
+      if (configure(room, me, choice)) {
+        dialog.close();
+        publish();
+      }
+      break;
+    }
     case "edition":
       if (!me && room && !room.s && isLoot() && loot.editions.includes(arg)) {
-        room.edition = arg;
+        configure(room, me, { ...room.rules, edition: arg });
         publish();
       }
       break;
@@ -1106,6 +1155,7 @@ document.addEventListener("click", async (e) => {
               room.players.map((u) => u.piece),
               room.players.map((u) => u.gender),
               room.edition,
+              room.rules,
             )
           : start(room.players.length, room.max);
       publish();

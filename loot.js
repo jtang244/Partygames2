@@ -1,4 +1,13 @@
-import { genders } from "./cards.js?v=13";
+import {
+  startModes,
+  beginTurn,
+  modeAction,
+  modeBot,
+  battlePower,
+  enemyPower,
+  escapeBonus,
+} from "./modes.js?v=14";
+import { genders } from "./cards.js?v=14";
 import {
   expanded,
   moveExpanded,
@@ -6,7 +15,7 @@ import {
   score,
   attack,
   defense,
-} from "./adventure.js?v=13";
+} from "./adventure.js?v=14";
 export const heroes = ["Red", "Blue", "Green", "Orange", "Purple", "Pink"];
 export const slots = ["Weapon", "Helm", "Armor"];
 export const gear = [
@@ -20,7 +29,7 @@ export const gear = [
   ["Phoenix helm", "Storm horns", "Astral hood"],
   ["Dragon plate", "Sun mail", "Void armor"],
 ];
-export { genders, roles, races, editions } from "./cards.js?v=13";
+export { genders, roles, races, editions } from "./cards.js?v=14";
 // Each pair has the same slot and strength. Regular gear stays universal.
 const relics = [
   ["Rift saber", "Solar axe"],
@@ -46,16 +55,17 @@ export const canEquip = (hero, i) =>
   !!items[i] && (!requirement(i) || requirement(i) === hero.gender);
 export const isUpgrade = (hero, i) =>
   canEquip(hero, i) && bonus(i) > bonus(hero.worn[slot(i)]);
-export { monsters } from "./doors.js?v=13";
-import { monsters } from "./doors.js?v=13";
+export { monsters } from "./doors.js?v=14";
+import { monsters } from "./doors.js?v=14";
 export const power = (h) =>
   h.equipment ? score(h) : h.level + h.worn.reduce((a, i) => a + bonus(i), 0);
 export const target = (s) =>
-  s.edition ? defense(s) : s.foe.base + (s.hex ? 2 : 0);
+  s.edition ? defense(s) : s.foe.base + (s.hex ? 2 : 0) + enemyPower(s);
 export const strength = (s) =>
   s.edition
     ? attack(s)
-    : power(s.party[s.t]) +
+    : battlePower(s) +
+      power(s.party[s.t]) +
       (s.helper != null ? Math.ceil(power(s.party[s.helper]) / 2) : 0);
 export const actor = (s) => s.respond ?? s.t;
 const roll = (n) => Math.floor(Math.random() * n);
@@ -66,7 +76,13 @@ function note(s, msg) {
   s.log.length = Math.min(40, s.log.length);
   s.message = msg;
 }
-export function start(n, _colors = [], choices = [], edition = "Quick") {
+export function start(
+  n,
+  _colors = [],
+  choices = [],
+  edition = "Quick",
+  options,
+) {
   const state = {
     kind: "loot",
     n,
@@ -89,7 +105,7 @@ export function start(n, _colors = [], choices = [], edition = "Quick") {
     respond: null,
     helper: null,
   };
-  return edition === "Expanded" ? expanded(state) : state;
+  return startModes(edition === "Expanded" ? expanded(state) : state, options);
 }
 function gain(s, p, i) {
   const h = s.party[p];
@@ -127,7 +143,8 @@ function harm(s) {
 }
 function next(s) {
   s.t = (s.t + 1) % s.n;
-  if (!s.t && ++s.round % 3 === 0) s.party.forEach((u) => (u.hexes = 1));
+  if (!s.t && ++s.round % 3 === 0)
+    s.party.forEach((u) => (u.hexes = Math.max(1, u.hexes)));
   Object.assign(s, {
     phase: "door",
     foe: null,
@@ -144,7 +161,12 @@ function next(s) {
 }
 export function move(s, a) {
   if (typeof a !== "string" || s.phase === "over") return false;
-  if (s.edition) return moveExpanded(s, a);
+  if (modeAction(s, a)) return true;
+  const advanced = s.edition ? moveExpanded(s, a) : moveQuick(s, a);
+  if (advanced && a === "end") beginTurn(s);
+  return advanced;
+}
+function moveQuick(s, a) {
   const h = s.party[s.t],
     p = actor(s);
   const id = Number(a.split(":")[1]);
@@ -239,7 +261,7 @@ export function move(s, a) {
     s.phase = "end";
     fx = "run";
     s.result = "fled";
-    s.caught = s.die < 3;
+    s.caught = s.die + escapeBonus(s) < 3;
     note(
       s,
       "Rolled " +
@@ -274,6 +296,8 @@ export function move(s, a) {
   return true;
 }
 export function bot(s) {
+  const mode = modeBot(s);
+  if (mode) return mode;
   if (s.edition) return botExpanded(s);
   const h = s.party[s.t];
   switch (s.phase) {

@@ -18,6 +18,22 @@ The host browser holds the entire deal. Each guest receives their own role and c
 
 Expanded is the default version. Swipe through your hand during play. Tap an illustrated card to inspect its effects and choose an available action. Cards with a gold corner have actions. Combat and reaction prompts show only eligible cards. Open Loadout for your equipment, full hand or backpack, and supplies. On a shared phone, use Show hand or Show cards after passing the phone.
 
+### Game mode
+
+Choose **Quick** or **Expanded**, then open **Game mode** in the lobby. The host saves the mode and add-ons before starting. Guests can inspect the settings. Local play uses the same options. The default is Expanded with Standard turns and no add-ons.
+
+| Mode | Start of turn |
+| --- | --- |
+| Standard | Open the door when ready. |
+| Crossroads | Choose your lane or an adjacent one. Ridge gives +2 combat power. Grove gives +1 combat power and +2 on escape rolls. Ruins grants one hex. The paths rotate each round. |
+| Dice Run | Roll before the door. A roll of 2–4 adds 1 power and 5–6 adds 2. Stop to keep the bonus or roll again. A 1 loses it. At +3 it banks automatically. |
+
+Path and dice bonuses apply once per encounter and expire at turn end. Hexes remain available until used. **Weather** changes once per round and applies to the whole table. Tap the indicator in the scene to check active effects.
+
+Expanded also supports **Runestones** and **Secret goals**. Tap equipped gear in Loadout outside combat to bind or move your +1 rune. Removing or selling that item frees the rune. Tap your private objective card to check progress or claim a permanent +1 power. An opponent sees only the earned bonus. The host browser holds the complete game state. Switching to Quick clears both card add-ons.
+
+### Playing a turn
+
 Race to level 7. Kick down doors, fight monsters, share loot for help, hex a rival or flee. Open Loadout to drag and rotate your hero and manage your equipment. Open Party to inspect other heroes. Equip items before kicking, after a peaceful Door in Expanded, or after the encounter. Use How to play for the full rules.
 
 Tap your lobby portrait to start with the Male or Female preset, then customize your face, hair, eyes, skin, details and build. Choose a color for your scarf and trim. Tap Save hero to apply your choices in this room. Gender affects item eligibility in both versions.

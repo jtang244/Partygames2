@@ -1204,3 +1204,211 @@ body:has(.groveSky) .round {
     font-size: 10px;
   }
 }
+
+/* Adventure settings and the turn's active effects */
+.modeTile {
+  display: block;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  background: #234d45;
+  border-radius: 9px;
+  padding: 4px;
+  box-shadow: inset 0 -2px #0c2e29;
+}
+.tune,
+.effectRow,
+.modeSettings label {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  text-align: left;
+  gap: 10px;
+  font: 17px/1.1 Fun;
+}
+.tune {
+  margin-top: 9px;
+  background: #f9f6df;
+  color: #193f34;
+  box-shadow: 0 2px #a1b6a5;
+  padding: 7px 10px;
+  border-radius: 12px;
+}
+.tune b {
+  font: 26px Fun;
+}
+.tune span,
+.modeSettings span,
+.effectRow span {
+  flex: 1;
+}
+.tune small,
+.effectRow small,
+.modeSettings small {
+  display: block;
+  font: 13px/1.23 N;
+  color: #426453;
+  margin-top: 3px;
+}
+dialog:has(.modeSettings),
+dialog:has(.activeEffects) {
+  background: #fff8e6;
+  color: #163f35;
+  padding: 16px;
+  border-color: #edc97b;
+  box-shadow: 0 5px #794827;
+}
+dialog:has(.modeSettings) .stack {
+  gap: 10px;
+  max-height: calc(90dvh - 40px);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.modeSettings {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.modeSettings,
+.activeEffects {
+  display: grid;
+  gap: 7px;
+}
+.modeSettings h3 {
+  font-size: 19px;
+  margin: 6px 0 2px;
+}
+.modeSettings label,
+.effectRow {
+  padding: 8px;
+  border-radius: 12px;
+  background: #f5ebd4;
+  border: 2px solid #e4d4ac;
+}
+.modeSettings label:has(:checked) {
+  background: #d8efde;
+  border-color: #38805b;
+}
+.modeSettings input {
+  accent-color: #106752;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  flex: none;
+}
+.modeSettings label:has(:enabled) {
+  cursor: pointer;
+}
+dialog:has(.modeSettings) .blue {
+  background: #146659;
+  border-color: #1d755b;
+  box-shadow: 0 3px #0b433c;
+}
+.conditions {
+  position: absolute;
+  pointer-events: auto;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%) !important;
+  border: 1px solid #bdd19b;
+  background: #112f2bea;
+  color: #ffe9a1;
+  font: 14px Fun;
+  padding: 5px 10px;
+  min-height: 36px;
+  border-radius: 20px;
+  white-space: nowrap;
+  gap: 6px;
+}
+.conditions .modeTile {
+  width: 21px;
+  height: 21px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+.trailMap > div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.trailMap button {
+  flex-direction: column;
+  gap: 4px;
+  justify-content: flex-start;
+  padding: 8px 2px;
+  color: #3d2b24;
+  background: linear-gradient(#fff3c8, #f1ca88);
+  border: 2px solid #e5ac61;
+  border-radius: 12px;
+  box-shadow: 0 3px #9a612c;
+}
+.trailMap button b {
+  font: 18px Fun;
+}
+.trailMap button span {
+  font-size: 12px;
+}
+.trailMap .modeTile {
+  background: none;
+  box-shadow: none;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+}
+.trailMap > svg {
+  display: block;
+  width: 100%;
+}
+.riskDice {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+.riskDice i,
+.riskDice .modeTile {
+  font: normal 50px/1 sans-serif;
+  color: #ffe7a7;
+  height: 50px;
+  width: 50px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .riskDice i:last-child {
+    animation: turnDie 0.32s ease-out;
+  }
+}
+@keyframes turnDie {
+  from {
+    transform: rotate(-120deg) scale(0.4);
+  }
+}
+.goalArt .modeTile {
+  width: 100%;
+  height: 100%;
+  background: #d5e5d8;
+  box-shadow: none;
+  padding: 12%;
+}
+@media (max-height: 680px) {
+  .modeSettings label {
+    padding: 5px;
+    gap: 6px;
+  }
+  .modeSettings small {
+    font-size: 12px;
+  }
+  .modeSettings .modeTile {
+    width: 28px;
+    height: 28px;
+  }
+  dialog:has(.modeSettings) {
+    padding: 11px;
+  }
+  dialog:has(.modeSettings) .stack {
+    gap: 7px;
+  }
+  .modeSettings {
+    gap: 5px;
+  }
+}

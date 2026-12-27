@@ -1,7 +1,7 @@
-import { appearance, skins, hairColors, eyes, paints } from "./avatar.js?v=13";
-import { cards } from "./cards.js?v=13";
+import { appearance, skins, hairColors, eyes, paints } from "./avatar.js?v=14";
+import { cards } from "./cards.js?v=14";
 import * as T from "./vendor/three.js?v=4";
-import { monsters, bonus, duration, requirement } from "./loot.js?v=13";
+import { monsters, bonus, duration, requirement } from "./loot.js?v=14";
 const gold = "#ffc343",
   steel = "#b8d5f5",
   ink = "#151127",

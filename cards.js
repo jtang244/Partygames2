@@ -201,7 +201,8 @@ export function description(i, includePower = true) {
     .join(" · ");
 }
 export const cardPower = (hero, id) =>
-  id === 5 && hero.race === "Elf" ? 3 : cards[id].bonus;
+  (id === 5 && hero.race === "Elf" ? 3 : cards[id].bonus) +
+  Number(hero.rune === id);
 export const equipmentPower = (hero) =>
   hero.equipment.reduce((n, i) => n + cardPower(hero, i), 0);
 export function equipLimits(h, ids) {

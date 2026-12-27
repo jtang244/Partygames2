@@ -1,5 +1,7 @@
-import { hunts, doors } from "./doors.js?v=13";
-import { portrait } from "./avatar.js?v=13";
+import { trailView, diceView, indicator, conditions } from "./mode-ui.js?v=14";
+import { escapeBonus } from "./modes.js?v=14";
+import { hunts, doors } from "./doors.js?v=14";
+import { portrait } from "./avatar.js?v=14";
 import {
   openSale,
   hand,
@@ -9,9 +11,9 @@ import {
   doorCard,
   treasurePanel,
   cardActions,
-} from "./catalog.js?v=13";
-import { traitActions } from "./adventure.js?v=13";
-import { blocked, cards } from "./cards.js?v=13";
+} from "./catalog.js?v=14";
+import { traitActions } from "./adventure.js?v=14";
+import { blocked, cards } from "./cards.js?v=14";
 import {
   actor,
   power,
@@ -28,7 +30,7 @@ import {
   bot,
   move,
   duration,
-} from "./loot.js?v=13";
+} from "./loot.js?v=14";
 
 export const instructions = `<h3>Lootbound</h3>
 <p>Be the first to reach level 7. Kick down a door each turn.</p>
@@ -159,6 +161,10 @@ export function dungeon({
         : actions;
     };
     switch (s.phase) {
+      case "dice":
+        return diceView(s, button);
+      case "trail":
+        return trailView(s);
       case "afterCombat":
       case "die":
       case "curse":
@@ -256,6 +262,17 @@ export function dungeon({
           ) + row(primary("accept", "Help"), button("decline", "Decline"))
         );
       case "combat": {
+        const escapeNeed =
+          3 -
+          escapeBonus(s) -
+          (h.equipment?.includes(36) ? 2 : 0) -
+          (h.equipment?.includes(37) ? 3 : 0);
+        const escapeText =
+          escapeNeed <= 1
+            ? "Guaranteed escape"
+            : "Escape on " + escapeNeed + "+";
+        const prize =
+          !s.edition || h.equipment?.includes(37) ? " with an item." : ".";
         if (asking)
           return (
             title("Offer the item for help") +
@@ -284,16 +301,7 @@ export function dungeon({
               ? "Too strong to beat"
               : "Roll " + need + (need < 6 ? "+" : "") + " to win";
         return (
-          title(
-            chance,
-            !s.edition
-              ? "Run on 3+ to escape with an item."
-              : h.equipment.includes(37)
-                ? "Guaranteed escape with one treasure."
-                : h.equipment.includes(36)
-                  ? "Guaranteed escape."
-                  : "Run on 3+ to escape.",
-          ) +
+          title(chance, escapeText + prize) +
           row(
             primary("fight", "Fight", "sword"),
             button("run", "Run away"),
@@ -429,6 +437,7 @@ export function dungeon({
           : !busy && s.die
             ? `<div class="dieResult">${icon("dice")} Rolled ${s.die}</div>`
             : "");
+    hud.insertAdjacentHTML("beforeend", indicator(s));
     panel.innerHTML = inspect
       ? gear()
       : tab === "party"
@@ -470,7 +479,8 @@ export function dungeon({
     if (rev === s.rev && busy) return;
     const changed = rev !== s.rev;
     if (changed) {
-      if (dialog.querySelector(".bigCard, .salePicker")) dialog.close();
+      if (dialog.querySelector(".bigCard, .salePicker, .activeEffects"))
+        dialog.close();
       clearTimeout(fxTimer);
       clearTimeout(soundTimer);
       const effect = rev < 0 ? "" : s.fx;
@@ -520,7 +530,7 @@ export function dungeon({
     }
     schedule();
   }
-  import("./vault.js?v=13")
+  import("./vault.js?v=14")
     .then(({ vault }) => {
       if (!dead) view = vault(stage);
     })
@@ -538,10 +548,21 @@ export function dungeon({
     });
   function click(a, source) {
     if (!ready || busy) return;
+    if (a === "conditions") {
+      pop(
+        "Active effects",
+        '<div class="activeEffects">' + conditions(s) + "</div>",
+      );
+      return;
+    }
     if (a === "select") {
       const title = source.querySelector("b").textContent;
       let badge = source.querySelector("small").textContent;
-      if (badge.startsWith("Monster · ") || badge.includes(" · +"))
+      if (
+        badge.startsWith("Monster · ") ||
+        badge.includes(" · +") ||
+        badge.includes("◆ +")
+      )
         badge += " power";
       pop(
         esc(title),
@@ -557,7 +578,10 @@ export function dungeon({
       if (canPlay()) openSale(s, Number(val), dialog, pop, btn);
       return;
     }
-    if (dialog.open && dialog.querySelector(".bigCard, .salePicker"))
+    if (
+      dialog.open &&
+      dialog.querySelector(".bigCard, .salePicker, .activeEffects")
+    )
       dialog.close();
     asking = false;
 

@@ -1,11 +1,13 @@
-import { doors, doorTypes, monsterPower } from "./doors.js?v=13";
+import { goalStatus } from "./modes.js?v=14";
+import { tile } from "./mode-ui.js?v=14";
+import { doors, doorTypes, monsterPower } from "./doors.js?v=14";
 import {
   cards,
   description,
   blocked,
   traitTypes,
   cardPower,
-} from "./cards.js?v=13";
+} from "./cards.js?v=14";
 import {
   plays,
   traitWindow,
@@ -13,7 +15,7 @@ import {
   mayHex,
   saleItems,
   sale,
-} from "./adventure.js?v=13";
+} from "./adventure.js?v=14";
 // Each atlas is a 5×5 grid in deck order. The two reprints use their first copy's art.
 // The original Door sheet has gaps where retired cards used to be.
 const doorSlots = { "Cold Forge": 18, "Ember Sigil": 21 };
@@ -29,6 +31,7 @@ export function artwork(name) {
   return `<i class="cardArt" aria-hidden="true" style="background-image:url(art/cards/${sheet}.webp?v=10);background-position:${(index % 5) * 25}% ${Math.floor(index / 5) * 25}%"></i>`;
 }
 const colors = {
+  Goal: "#316283",
   Class: "#7145a2",
   Race: "#156c54",
   Monster: "#912b23",
@@ -64,6 +67,7 @@ function details(i, h, moves = null) {
       : "";
   const extra = [
     description(i, false),
+    h?.rune === i ? "Runestone · +1 included" : "",
     c.value ? c.value.toLocaleString("en-US") + " GP" : "",
   ]
     .filter(Boolean)
@@ -71,7 +75,7 @@ function details(i, h, moves = null) {
   return face(
     c.name,
     c.gear ? "Gear" : "Treasure",
-    bonus ? "+" + bonus : "",
+    bonus ? (h?.rune === i ? "◆ " : "") + "+" + bonus : "",
     extra + (reason ? "<em>" + reason + "</em>" : ""),
     moves,
   );
@@ -133,7 +137,22 @@ function treasure(i, h, opts, button) {
   return details(i, h, moves);
 }
 function inventoryOptions(s) {
+  const h = s.party[s.t];
+  const binds =
+    s.rules?.runes &&
+    traitWindow(s.phase) &&
+    s.respond == null &&
+    s.t === s.owner
+      ? h.equipment
+          .filter((i) => h.rune !== i)
+          .map((id) => ({
+            id,
+            action: "bind:" + id,
+            label: h.rune == null ? "Bind rune · +1" : "Move rune here · +1",
+          }))
+      : [];
   return [
+    ...binds,
     ...plays(s),
     ...saleItems(s).map((id) => ({
       id,
@@ -142,10 +161,27 @@ function inventoryOptions(s) {
     })),
   ];
 }
-export function hand(s, h, button, allowed) {
+function goalCard(h, button, change) {
+  const goal = goalStatus(h);
+  if (!goal) return [];
+  return [
+    face(
+      goal.name,
+      "Goal",
+      goal.progress,
+      goal.text + " Claim for +1 power for the rest of the game.",
+      change && goal.ready
+        ? button("claim", "Claim · +1 power", "upgrade")
+        : "",
+      '<i class="cardArt goalArt">' + tile("goals") + "</i>",
+    ),
+  ];
+}
+export function hand(s, h, button, allowed, showGoal = true) {
   const opts = allowed ? inventoryOptions(s) : [];
   const change = allowed && traitWindow(s.phase);
   return [
+    ...(showGoal ? goalCard(h, button, change) : []),
     ...h.doors.map((name) => held(s, h, name, change, button)),
     ...h.hand.map((i) => treasure(i, h, opts, button)),
   ];
@@ -163,8 +199,10 @@ export function treasurePanel(s, p, button, allowed, own = true) {
   ];
   const count = h.hiddenCount ?? h.hand.length + h.doors.length;
   return `<div class="supplies">${allowed && saleItems(s).length ? button("offer", "Sell items", "smallBtn") : ""}<span>${s.treasuresLeft ?? s.deck.length} in deck</span></div>
+ ${h.badge ? "<p>Goal earned · +1 power</p>" : own ? spread(goalCard(h, button, change), "objective") : ""}
+ ${s.rules?.runes && own && h.rune == null ? "<p>Tap equipped gear to bind your +1 rune.</p>" : ""}
  ${gear.length ? "<h3>In play</h3>" + spread(gear, "inPlay") : ""}
- <h3>Hand · ${count}</h3>${own ? spread(hand(s, h, button, allowed), "heldDoors") : ""}
+ <h3>Hand · ${count}</h3>${own ? spread(hand(s, h, button, allowed, false), "heldDoors") : ""}
  ${resources(s, h, button, allowed)}
  ${allowed && s.phase === "end" ? button("end", "End turn", "gold") : ""}`;
 }

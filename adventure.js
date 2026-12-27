@@ -1,3 +1,4 @@
+import { battlePower, enemyPower, escapeBonus } from "./modes.js?v=14";
 import {
   doors,
   doorPack,
@@ -6,7 +7,7 @@ import {
   hunts,
   curses,
   caches,
-} from "./doors.js?v=13";
+} from "./doors.js?v=14";
 import {
   cards,
   blocked,
@@ -16,12 +17,14 @@ import {
   genders,
   traitTypes,
   traitSlot,
-} from "./cards.js?v=13";
+} from "./cards.js?v=14";
 
 // The player owning a turn can differ from the fighter after a transfer.
-export const score = (h) => h.level + equipmentPower(h);
-export const defense = (s) => s.foe.base + (s.hex ? 2 : 0) + s.foeBonus;
+export const score = (h) => h.level + equipmentPower(h) + Number(!!h.badge);
+export const defense = (s) =>
+  s.foe.base + (s.hex ? 2 : 0) + s.foeBonus + enemyPower(s);
 export const attack = (s) =>
+  battlePower(s) +
   (score(s.party[s.t]) + s.heroBonus) * (s.double ? 2 : 1) +
   (s.helper == null ? 0 : Math.ceil(score(s.party[s.helper]) / 2));
 const roll = (n) => Math.floor(Math.random() * n);
@@ -122,16 +125,16 @@ export function seatState(s, seat) {
     doorDeck: [],
     treasuresLeft: s.deck.length,
     lastLoot: s.lootSeat === seat ? s.lastLoot : null,
-    party: s.party.map((h, i) =>
-      i === seat
-        ? h
-        : {
-            ...h,
-            hand: [],
-            doors: [],
-            hiddenCount: h.hand.length + h.doors.length,
-          },
-    ),
+    party: s.party.map((h, i) => {
+      if (i === seat) return h;
+      const { hand, doors, goal, ...visible } = h;
+      return {
+        ...visible,
+        hand: [],
+        doors: [],
+        hiddenCount: hand.length + doors.length,
+      };
+    }),
   };
 }
 export function expanded(s) {
@@ -169,6 +172,7 @@ function tidy(h) {
     remove(h.equipment, id);
     h.hand.push(id);
   }
+  if (!h.equipment.includes(h.rune)) delete h.rune;
 }
 function spend(s, p, id) {
   const h = s.party[p];
@@ -340,7 +344,7 @@ function resolve(s) {
     if (total >= defense(s))
       win(s, "Rolled " + s.die + " · " + total + " vs " + defense(s) + ".");
     else loss(s, false);
-  } else if (s.die + escapeBoost(s.party[s.t]) >= 3) escape(s);
+  } else if (s.die + escapeBoost(s.party[s.t]) + escapeBonus(s) >= 3) escape(s);
   else if (plays(s, s.t, "rescue").length) {
     s.phase = "rescue";
     note(s, "Escape failed. Use a card?");
