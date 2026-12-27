@@ -1,6 +1,7 @@
-import { hunts, doors } from "./doors.js?v=9";
-import { portrait } from "./avatar.js?v=10";
+import { hunts, doors } from "./doors.js?v=12";
+import { portrait } from "./avatar.js?v=12";
 import {
+  openSale,
   hand,
   spread,
   quickCard,
@@ -8,8 +9,8 @@ import {
   doorCard,
   treasurePanel,
   cardActions,
-} from "./catalog.js?v=11";
-import { traitActions } from "./adventure.js?v=9";
+} from "./catalog.js?v=12";
+import { traitActions } from "./adventure.js?v=12";
 import { blocked, cards } from "./cards.js?v=9";
 import {
   actor,
@@ -27,18 +28,18 @@ import {
   bot,
   move,
   duration,
-} from "./loot.js?v=9";
+} from "./loot.js?v=12";
 
 export const instructions = `<h3>Lootbound</h3>
 <p>Be the first to reach level 7. Kick down a door each turn.</p>
-<div class="light tip">Your power is your level plus equipped gear. Fight to roll a six-sided die. Match or beat the monster with your power plus the roll to win a level, a gold coin and an item.</div>
-<p>Before fighting, you may drink one potion for +3 power and also offer the item to a helper for half their power, rounded up. You keep the level and gold. From round 2 the next player can hex your monster for +2. Everyone refills one hex at the start of rounds 3, 6, 9 and so on.</p>
-<p>Run away on a roll of 3 or higher and sneak off with an item. Lose a fight or get caught and lose a level. At level 1 you lose a potion, then a coin if out of potions.</p>
-<p>Tap a card to inspect it and choose an action. Gold corners mark playable cards. Open Loadout to see your hand, equipped items and supplies. Spend 3 gold to brew a potion. Tap a party member to inspect their gear.</p>
-<h3>Quick</h3><p>At a cache, take an item or hunt a random monster. Six relics have gender requirements. You can sell any item. Duplicate loot and items beyond the six in your pack turn into 2 gold.</p>
+<div class="light tip">Your power is your level plus equipped gear. Fight to roll a six-sided die. Match or beat the monster with your power plus the roll to win a level and an item.</div>
+<p>Before fighting, you may offer the item to a helper for half their power, rounded up. You keep the level. From round 2 the next player can hex your monster for +2. Everyone refills one hex at the start of rounds 3, 6, 9 and so on.</p>
+<p>Run away on a roll of 3 or higher and sneak off with an item. Lose a fight or get caught and lose a level. You cannot drop below level 1.</p>
+<p>Tap a card to inspect it and choose an action. Gold corners mark playable cards. Open Loadout to see your hand, equipped items and supplies. Tap a party member to inspect their gear.</p>
+<h3>Quick</h3><p>At a cache, take an item or hunt a random monster. Six relics have gender requirements. Your pack holds six items. Discard spare gear to make space. You can’t keep duplicates.</p>
 <h3>Expanded · 70 treasures</h3><p>Start with four Door cards and four treasures. A face-up monster attacks. A curse takes effect immediately. Keep a class or race card until you play it. If there’s no fight, loot a face-down Door card or hunt a monster from your hand.</p>
 <p>Use Loadout to cast held curses, collect supplies or play cards before kicking, after a peaceful door or at the end of your turn. Keep one class and one race in play. Replacing or discarding a card returns incompatible gear to your hand.</p>
-<p>Use Loadout to equip an item or sell it for gold pieces (GP). Spend 1,000 GP to gain a level. Only combat can win the game.</p>
+<p>On your turn outside combat, select Sell items in Loadout. Combine items from your hand and equipment in one sale. Each full 1,000 GP gains a level. Any excess is lost. Only combat can win the game.</p>
 <p>You have two hands and one slot each for headgear, armor and footgear. Carry one equipped Big item unless you’re a Dwarf. Hireling allows one exception. Removing it or changing gender returns incompatible gear to your hand.</p>
 <p>Play cards during combat. Rivals with playable cards can respond before you fight. Only the next player can hex you. Ring holders can block door curses. After a transferred fight, the original player may loot the room. Discards are shuffled back in when the draw pile runs out. Party shows cards in play and hand sizes.</p>`;
 
@@ -362,7 +363,7 @@ export function dungeon({
                 change
                   ? (canEquip(h, i)
                       ? button("wear:" + j, "Equip", "upgrade")
-                      : "") + button("sell:" + j, "Sell · " + bonus(i))
+                      : "") + button("discard:" + j, "Discard")
                   : "",
               ),
             ),
@@ -402,7 +403,6 @@ export function dungeon({
     const score = enemy ? strength(s) : power(h);
     const buffs = enemy
       ? [
-          s.boost ? "Potion +3" : "",
           s.helper != null
             ? "P" +
               (s.helper + 1) +
@@ -452,7 +452,7 @@ export function dungeon({
       s.phase !== "over" &&
       room.players[actor(s)].bot
     ) {
-      const wait = /^(Equipped|Sold|Brewed)/.test(s.message) ? 600 : 1250;
+      const wait = /^(Equipped|Discarded)/.test(s.message) ? 600 : 1250;
       cpuTimer = setTimeout(() => {
         if (move(s, bot(s))) publish();
       }, wait);
@@ -465,7 +465,7 @@ export function dungeon({
     if (rev === s.rev && busy) return;
     const changed = rev !== s.rev;
     if (changed) {
-      if (dialog.querySelector(".bigCard")) dialog.close();
+      if (dialog.querySelector(".bigCard, .salePicker")) dialog.close();
       clearTimeout(fxTimer);
       clearTimeout(soundTimer);
       const effect = rev < 0 ? "" : s.fx;
@@ -515,7 +515,7 @@ export function dungeon({
     }
     schedule();
   }
-  import("./vault.js?v=10")
+  import("./vault.js?v=12")
     .then(({ vault }) => {
       if (!dead) view = vault(stage);
     })
@@ -547,8 +547,13 @@ export function dungeon({
       );
       return;
     }
-    if (dialog.open && dialog.querySelector(".bigCard")) dialog.close();
     const [key, val] = a.split(":");
+    if (key === "offer") {
+      if (canPlay()) openSale(s, Number(val), dialog, pop, btn);
+      return;
+    }
+    if (dialog.open && dialog.querySelector(".bigCard, .salePicker"))
+      dialog.close();
     asking = false;
 
     hunting = key === "hunts";

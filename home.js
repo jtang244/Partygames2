@@ -2,7 +2,6 @@ const paths = {
   edit: "M15 5l4 4M3 21l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L4 16z",
   sword: "M6 15L17 4l4-1-1 5L9 18m-6-5 8 8M7 17l-4 4",
   bag: "M4 19V10a8 8 0 0 1 16 0v9q0 2-2 2H6q-2 0-2-2M8 21v-7h8v7M9 8h6",
-  potion: "M9 3h6M10 3v5l-6 9q-2 4 3 4h10q5 0 3-4l-6-9V3M8 13h8",
 
   board: "M3 3h18v18H3zM3 9h18M9 3v18m6-18v18M3 15h18",
   focus: "M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0",

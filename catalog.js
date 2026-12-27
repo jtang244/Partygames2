@@ -1,4 +1,4 @@
-import { doors, doorTypes, monsterPower } from "./doors.js?v=9";
+import { doors, doorTypes, monsterPower } from "./doors.js?v=12";
 import {
   cards,
   description,
@@ -6,9 +6,20 @@ import {
   traitTypes,
   cardPower,
 } from "./cards.js?v=9";
-import { plays, traitWindow, traitActions, mayHex } from "./adventure.js?v=9";
+import {
+  plays,
+  traitWindow,
+  traitActions,
+  mayHex,
+  saleItems,
+  sale,
+} from "./adventure.js?v=12";
 // Each atlas is a 5×5 grid in deck order. The two reprints use their first copy's art.
-const art = new Map(doorTypes.map(({ name }, i) => [name, ["doors", i]]));
+// The original Door sheet has gaps where retired cards used to be.
+const doorSlots = { "Cold Forge": 18, "Ember Sigil": 21 };
+const art = new Map(
+  doorTypes.map(({ name }, i) => [name, ["doors", doorSlots[name] ?? i]]),
+);
 const uniqueTreasures = [...new Set(cards.map((c) => c.name))];
 uniqueTreasures.forEach((name, i) =>
   art.set(name, [["gear", "relics", "magic"][Math.floor(i / 25)], i % 25]),
@@ -116,17 +127,23 @@ function treasure(i, h, opts, button) {
   const moves = opts
     .filter((o) => o.id === i)
     .map((o) =>
-      button(
-        o.action,
-        o.label,
-        o.action.startsWith("sellcard") ? "" : "upgrade",
-      ),
+      button(o.action, o.label, o.action.startsWith("card:") ? "upgrade" : ""),
     )
     .join("");
   return details(i, h, moves);
 }
+function inventoryOptions(s) {
+  return [
+    ...plays(s),
+    ...saleItems(s).map((id) => ({
+      id,
+      action: "offer:" + id,
+      label: "Sell…",
+    })),
+  ];
+}
 export function hand(s, h, button, allowed) {
-  const opts = allowed ? plays(s) : [];
+  const opts = allowed ? inventoryOptions(s) : [];
   const change = allowed && traitWindow(s.phase);
   return [
     ...h.doors.map((name) => held(s, h, name, change, button)),
@@ -136,7 +153,7 @@ export function hand(s, h, button, allowed) {
 export function treasurePanel(s, p, button, allowed, own = true) {
   const h = s.party[p],
     change = allowed && traitWindow(s.phase);
-  const opts = allowed ? plays(s) : [];
+  const opts = allowed ? inventoryOptions(s) : [];
   const active = traitActions(h)
     .filter((o) => o.action.startsWith("dropTrait:"))
     .map((o) => doorCard(o.name, h, change ? button(o.action, o.label) : ""));
@@ -145,20 +162,22 @@ export function treasurePanel(s, p, button, allowed, own = true) {
     ...h.equipment.map((i) => treasure(i, h, opts, button)),
   ];
   const count = h.hiddenCount ?? h.hand.length + h.doors.length;
-  return `<div class="supplies"><span>${h.gold} GP · ${h.coins} gold</span><span>${s.treasuresLeft ?? s.deck.length} in deck</span></div>
+  return `<div class="supplies">${allowed && saleItems(s).length ? button("offer", "Sell items", "smallBtn") : ""}<span>${s.treasuresLeft ?? s.deck.length} in deck</span></div>
  ${gear.length ? "<h3>In play</h3>" + spread(gear, "inPlay") : ""}
  <h3>Hand · ${count}</h3>${own ? spread(hand(s, h, button, allowed), "heldDoors") : ""}
  ${resources(s, h, button, allowed)}
- ${allowed && ["door", "end"].includes(s.phase) && h.gold >= 1000 && h.level < s.max - 1 ? button("buyLevel", "Buy level · 1,000 GP", "gold") : ""}
  ${allowed && s.phase === "end" ? button("end", "End turn", "gold") : ""}`;
 }
 export function cardActions(s, button) {
   const h = s.party[s.respond ?? s.t];
   const opts = s.edition ? plays(s) : [];
-  const powers = supplyCards(s, h, button, true, true);
+  const hex =
+    s.phase === "reaction" && mayHex(s, s.respond ?? s.t)
+      ? [hexCard(h, button, true)]
+      : [];
   const ids = [...new Set(opts.map((o) => o.id))];
   return spread(
-    [...powers, ...ids.map((i) => treasure(i, h, opts, button))],
+    [...hex, ...ids.map((i) => treasure(i, h, opts, button))],
     "cardRail",
   );
 }
@@ -166,40 +185,66 @@ export function quickCard(id, name, type, stat, effect, moves = "") {
   const art = `<i class="cardArt" aria-hidden="true" style="background-image:url(art/cards/quick.webp);background-size:600% 600%;background-position:${(id % 6) * 20}% ${Math.floor(id / 6) * 20}%"></i>`;
   return face(name, type, stat, effect, moves, art);
 }
-export function resources(s, h, button, allowed) {
-  return "<h3>Supplies</h3>" + spread(supplyCards(s, h, button, allowed));
+function hexCard(h, button, allowed) {
+  return quickCard(
+    34,
+    "Hex",
+    "Curse",
+    "×" + h.hexes,
+    "+2 monster power.",
+    allowed ? button("hex", "Cast hex", "upgrade") : "",
+  );
 }
-function supplyCards(s, h, button, allowed, activeOnly = false) {
-  const brew = allowed && ["door", "end"].includes(s.phase) && h.coins >= 3;
-  const drink = allowed && s.phase === "combat" && h.potions && !s.boost;
-  const hex = allowed && s.phase === "reaction" && mayHex(s, s.respond ?? s.t);
-  return [
-    (!activeOnly || drink) &&
-      quickCard(
-        33,
-        "Potion",
-        "Boost",
-        "×" + h.potions,
-        "+3 power for one fight.",
-        drink ? button("drink", "Drink · +3", "upgrade") : "",
-      ),
-    (!activeOnly || hex) &&
-      quickCard(
-        34,
-        "Hex",
-        "Curse",
-        "×" + h.hexes,
-        "+2 monster power.",
-        hex ? button("hex", "Cast hex", "upgrade") : "",
-      ),
-    (!activeOnly || brew) &&
-      quickCard(
-        35,
-        "Gold",
-        "Coins",
-        "×" + h.coins,
-        "Brew a potion for 3 gold.",
-        brew ? button("brew", "Brew · 3 gold", "upgrade") : "",
-      ),
-  ].filter(Boolean);
+export function resources(s, h, button, allowed) {
+  const active =
+    allowed && s.phase === "reaction" && mayHex(s, s.respond ?? s.t);
+  return h.hexes
+    ? "<h3>Supplies</h3>" + spread([hexCard(h, button, active)])
+    : "";
+}
+
+const gp = (n) => n.toLocaleString("en-US") + " GP";
+// The draft lives only in this dialog. The host receives just the selected
+// IDs when confirmed and rechecks their ownership, values and level cap.
+export function openSale(s, first, dialog, pop, btn) {
+  const items = saleItems(s);
+  if (!items.length) return;
+  const hero = s.party[s.t];
+  const row = (id) => `<label class="saleItem">
+    <input type="checkbox" value="${id}" ${id === first ? "checked" : ""}>
+    ${artwork(cards[id].name)}
+    <span>${cards[id].name}${hero.equipment.includes(id) ? "<small>Equipped</small>" : ""}</span>
+    <b>${gp(cards[id].value)}</b></label>`;
+  pop(
+    "Sell items",
+    `<section class="salePicker">
+    <p>1,000 GP per level. No change. Combat earns the final level.</p>
+    <div class="saleList">${items.map(row).join("")}</div>
+    <output aria-live="polite"></output>
+    <div class="row">${btn("close", "Cancel")}${btn("quest:confirmSale", "Sell", "btn blue", true)}</div>
+  </section>`,
+  );
+  const picker = dialog.querySelector(".salePicker");
+  const confirm = picker.querySelector(".blue");
+  function preview() {
+    const ids = Array.from(picker.querySelectorAll("input:checked"), (el) =>
+      Number(el.value),
+    );
+    const { total, levels, unused } = sale(s, ids);
+    picker.querySelector("output").textContent =
+      gp(total) +
+      (levels
+        ? unused
+          ? " · " + gp(unused) + " lost"
+          : " · Exact"
+        : " · " + gp(1000 - total) + " short");
+    confirm.disabled = !levels;
+    confirm.textContent = levels
+      ? "Sell for " + levels + " level" + (levels === 1 ? "" : "s")
+      : "Sell";
+    confirm.dataset.a = "quest:sell:" + ids.join(",");
+  }
+  picker.addEventListener("change", preview);
+  preview();
+  picker.querySelector("input:checked")?.scrollIntoView({ block: "nearest" });
 }

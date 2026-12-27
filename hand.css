@@ -263,3 +263,97 @@ dialog:has(.bigCard) .stack {
     font-size: 11px;
   }
 }
+dialog:has(.salePicker) {
+  background: #fff6dd;
+  border-color: #dba755;
+  color: #382039;
+  box-shadow: 0 6px #7d4c29;
+  padding: clamp(12px, 4vw, 20px);
+}
+dialog:has(.salePicker) .close {
+  background: #f1deb6;
+}
+.salePicker,
+.saleList {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+}
+.salePicker p {
+  font-size: 14px;
+  line-height: 1.4;
+}
+.saleList {
+  max-height: min(48dvh, 450px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 2px;
+}
+.saleItem {
+  display: grid;
+  grid-template-columns: auto auto 1fr auto;
+  gap: 8px;
+  align-items: center;
+  background: #fffdf2;
+  border: 2px solid #ead29e;
+  padding: 6px;
+  cursor: pointer;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.saleItem:has(:checked) {
+  background: #d9f2dd;
+  border-color: #19725e;
+}
+.saleItem input {
+  margin: 0;
+  width: 19px;
+  height: 19px;
+  accent-color: #19725e;
+  padding: 0;
+}
+.saleItem .cardArt {
+  --side: 42px;
+}
+.saleItem span {
+  overflow-wrap: anywhere;
+}
+.saleItem small {
+  display: block;
+  color: #146454;
+}
+.saleItem b {
+  font-size: 13px;
+}
+.salePicker output {
+  text-align: center;
+  font: 19px Fun;
+  padding: 5px;
+}
+.salePicker .row {
+  padding-bottom: 5px;
+  gap: 8px;
+}
+.salePicker .btn {
+  padding: 0 10px;
+  font-size: 15px;
+}
+.salePicker .blue {
+  flex: 1;
+  background: #146659;
+  box-shadow: 0 3px #06372f;
+  border-color: #208e74;
+}
+@media (max-width: 355px) {
+  .saleItem {
+    gap: 6px;
+    font-size: 13px;
+  }
+  .saleItem .cardArt {
+    --side: 32px;
+  }
+  .salePicker .btn {
+    padding-inline: 7px;
+  }
+}

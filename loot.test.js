@@ -7,7 +7,6 @@ import {
   power,
   strength,
   target,
-  bonus,
   slot,
   bot,
 } from "./loot.js";
@@ -33,7 +32,7 @@ test("All colors start classless with identical starter gear", () => {
   assert(!move(s, "kick:0"));
   assert.equal(s.rev, 0);
 });
-test("Fight, help, potion and gear are restricted to the right phase", () =>
+test("Fight, help and gear are restricted to the right phase", () =>
   withRoll(0.4, () => {
     const s = start(3);
     assert(move(s, "kick"));
@@ -48,13 +47,11 @@ test("Fight, help, potion and gear are restricted to the right phase", () =>
     assert.equal(actor(s), 0);
     assert.equal(strength(s), 6);
     assert(!move(s, "ask:1"));
-    assert(move(s, "drink"));
     assert(!move(s, "drink"));
-    assert.equal(strength(s), 9);
+    assert.equal(strength(s), 6);
     assert(move(s, "fight"));
     assert.equal(s.result, "won");
     assert.equal(s.party[0].level, 2);
-    assert.equal(s.party[0].coins, 1);
     assert.equal(s.party[0].bag.length, 0);
     assert.equal(s.party[2].level, 1);
     assert.equal(s.party[2].bag.length, 1);
@@ -67,7 +64,6 @@ test("Escape uses a 3+ roll and a failed escape cannot drop below level one", ()
     move(s, "run");
   });
   assert.equal(s.caught, true);
-  assert.equal(s.party[0].potions, 0);
   assert.equal(s.party[0].level, 1);
   move(s, "end");
   withRoll(0.4, () => {
@@ -84,13 +80,10 @@ test("Escape uses a 3+ roll and a failed escape cannot drop below level one", ()
   assert.equal(h.worn[k], item);
   assert.equal(h.bag[0], old);
   assert.equal(power(h), 5);
-  assert(move(s, "sell:0"));
-  assert.equal(h.coins, bonus(old));
+  assert(!move(s, "sell:0"));
+  assert(move(s, "discard:0"));
+  assert.deepEqual(h.bag, []);
   assert(!move(s, "brew"));
-  h.coins = 3;
-  assert(move(s, "brew"));
-  assert.equal(h.coins, 0);
-  assert.equal(h.potions, 2);
 });
 test("Hex, cache choices, losses and round changes", () =>
   withRoll(0.95, () => {
@@ -111,24 +104,23 @@ test("Hex, cache choices, losses and round changes", () =>
     move(s, "end");
     withRoll(0, () => move(s, "kick"));
     assert.equal(s.phase, "cache");
-    assert.equal(s.party[1].coins, 2);
     assert(move(s, "take"));
     assert(!move(s, "hunt"));
     assert(move(s, "end"));
     assert.equal(s.round, 3);
   }));
-test("Full packs convert items to gold and winning ends the game", () =>
+test("Full packs leave extra loot behind and winning ends the game", () =>
   withRoll(0.98, () => {
     const s = start(2),
       h = s.party[0];
     h.bag = [1, 2, 3, 5, 6, 7];
     h.level = 6;
     move(s, "kick");
-    move(s, "drink");
+    h.worn = [18, 21, 24];
     move(s, "fight");
     assert.equal(s.phase, "over");
     assert.equal(h.level, 7);
-    assert.equal(h.coins, 3);
+    assert(!("coins" in h));
     assert.equal(h.bag.length, 6);
     assert(!move(s, "end"));
   }));
@@ -143,7 +135,7 @@ test("Bot games finish with valid inventories at every player count", () => {
           assert(h.level >= 1 && h.level <= 7);
           assert(h.worn.every((item, i) => slot(item) === i));
           assert(h.bag.length <= 6);
-          assert(h.coins >= 0 && h.potions >= 0 && h.hexes >= 0);
+          assert(h.hexes >= 0);
         }
       }
       assert.equal(s.party[s.t].level, 7);

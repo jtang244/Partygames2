@@ -16,17 +16,19 @@ The host browser holds the entire deal. Each guest receives their own role and c
 
 Expanded is the default version. Swipe through your hand during play. Tap an illustrated card to inspect its effects and choose an available action. Cards with a gold corner have actions. Combat and reaction prompts show only eligible cards. Open Loadout for your equipment, full hand or backpack, and supplies. On a shared phone, use Show hand or Show cards after passing the phone.
 
-Race to level 7. Kick down doors, fight monsters, share loot for help, hex a rival or flee. Open Loadout to drag and rotate your hero and manage weapons, helmets, armor and potions. Open Party to inspect other heroes. Equip and sell items before kicking or after the encounter. Use How to play for the full rules.
+Race to level 7. Kick down doors, fight monsters, share loot for help, hex a rival or flee. Open Loadout to drag and rotate your hero and manage your equipment. Open Party to inspect other heroes. Equip items before kicking or after the encounter. Use How to play for the full rules.
 
 Tap your lobby portrait to start with the Male or Female preset, then customize your face, hair, eyes, skin, details and build. Choose a color for your scarf and trim. Tap Save hero to apply your choices in this room. Gender affects item eligibility in both versions.
 
-Everyone starts as a classless human. Quick uses three gear slots and the same starter equipment for everyone.
+Everyone starts as a classless human. Quick uses three gear slots and the same starter equipment for everyone. Discard spare items to free space in your six-item backpack. Duplicate items are left behind.
 
-Expanded deals four random Door cards and four treasures. The Door deck contains 36 monsters, 12 curses, nine supply caches, 12 classes and nine races. No opening hand guarantees a class or race. Open a door to face a monster, suffer a curse, collect supplies or take a class or race into your hand. Without a fight, you can loot one face-down Door card or hunt a monster from your hand.
+Expanded deals four random Door cards and four treasures. The Door deck contains 36 monsters, six curses, three supply caches, 12 classes and nine races. No opening hand guarantees a class or race. Open a door to face a monster, suffer a curse, collect supplies or take a class or race into your hand. Without a fight, you can loot one face-down Door card or hunt a monster from your hand.
 
 In Loadout, play a class or race, use a cache or cast a curse before opening a door, after a peaceful door or at the end of your turn. You can have one class and one race in play. Replacing a card discards the old one. Discarding a class or race restores the default. Incompatible gear returns to your hand. Only changing your class changes your outfit. Armor and helmets still affect stats. Equipping a weapon can change what you hold.
 
 Expanded uses the 70 treasures from the supplied sheet, including both copies of Instant Wall and Wishing Ring. Browse both decks in Card list. Door encounters, combat, curses, the six-sided roll, helper payments and level 7 victory follow Lootbound rules. Escape and dismissal effects resolve against a single foe. Other heroes with playable combat cards respond in turn. Weapons share stylized models by category.
+
+Only named potion cards in Expanded have potion effects. On your turn outside combat, select **Sell items** in Loadout or **Sell…** on an item. Combine items from your hand and equipment. Every full 1,000 GP in that sale earns one level, up to level 6. No change carries over. Cancel to keep every item.
 
 Party shows each hero’s active cards and hand size. The host runs the game and sends each guest their own hand. The host device holds the full game state. On a shared device, pass the phone to the acting player before opening Loadout.
 

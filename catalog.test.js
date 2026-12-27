@@ -47,17 +47,18 @@ const button = (command) => `<button>${command}</button>`;
 test("Selecting cards separates hand and equipped actions from party inspection", () => {
   const s = start(2, [], [], "Expanded");
   Object.assign(s.party[0], {
-    doors: ["Wizard", "Sunleaf", "Mirror Mist"],
+    doors: ["Wizard", "Ember Sigil", "Mirror Mist"],
     hand: [3],
     equipment: [0],
   });
   const hand = treasurePanel(s, 0, button, true);
   for (const action of [
     "playTrait:Wizard",
-    "collect:Sunleaf",
+    "collect:Ember Sigil",
     "cast:Mirror Mist:1",
     "card:3",
-    "sellcard:3",
+    "offer:3",
+    "offer:0",
     "card:0",
   ]) {
     assert(hand.includes(">" + action + "<"));
@@ -67,6 +68,8 @@ test("Selecting cards separates hand and equipped actions from party inspection"
   assert(!other.includes("Wizard"));
   assert(other.includes("Spiky Knees"));
   assert(!other.includes("card:0"));
+  assert(!other.includes("offer:"));
+  assert.doesNotMatch(hand, /Brew|\d+ gold|>Potion<|>Gold<|buyLevel/);
 });
 test("Combat rail only presents usable cards and the current seat's supplies", () => {
   const s = start(2, [], [], "Expanded");
@@ -75,8 +78,7 @@ test("Combat rail only presents usable cards and the current seat's supplies", (
   const html = cardActions(s, button);
   assert(html.includes("Pretty Balloons"));
   assert(!html.includes("Helm of Courage"));
-  assert(html.includes(">drink<"));
-  s.boost = true;
+  assert(!html.includes("offer:"));
   assert(!cardActions(s, button).includes(">drink<"));
   assert.equal(
     new Set(

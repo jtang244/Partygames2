@@ -1,18 +1,18 @@
 import * as watch from "./watch.js?v=11";
 import { watchLobby, watchTable, watchRules } from "./watch-ui.js?v=11";
-import { seatState } from "./adventure.js?v=9";
+import { seatState } from "./adventure.js?v=12";
 import {
   paints,
   editor,
   appearance,
   portrait,
   safePortrait,
-} from "./avatar.js?v=10";
-import { catalog } from "./catalog.js?v=11";
-import * as loot from "./loot.js?v=9";
-import { dungeon, instructions } from "./dungeon.js?v=11";
+} from "./avatar.js?v=12";
+import { catalog } from "./catalog.js?v=12";
+import * as loot from "./loot.js?v=12";
+import { dungeon, instructions } from "./dungeon.js?v=12";
 import { pieceNames, walkTime, throwTime } from "./motion.js?v=3";
-import { home, sky, icon } from "./home.js?v=11";
+import { home, sky, icon } from "./home.js?v=12";
 import {
   start,
   move as cityMove,
@@ -432,7 +432,7 @@ function editionMenu() {
   const expanded = room.edition === "Expanded";
   return `<div class="edition"><div class="between"><h3>Game version</h3>${btn("catalog", "Card list", "link")}</div>
  ${me ? `<b>${room.edition} · Host’s choice</b>` : `<div class="versionTabs">${loot.editions.map((v) => `<button data-a="edition:${v}" aria-pressed="${v === room.edition}">${v}</button>`).join("")}</div>`}
- <small>${expanded ? "Mixed doors · 70 treasures" : "Fast turns · Three gear slots and potions"}</small></div>`;
+ <small>${expanded ? "Mixed doors · 70 treasures" : "Fast turns · Three gear slots"}</small></div>`;
 }
 function piecePicker(i) {
   if (isLoot()) {

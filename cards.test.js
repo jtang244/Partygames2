@@ -14,7 +14,7 @@ import {
   monsters,
 } from "./loot.js";
 import { doorPack } from "./doors.js";
-import { plays, seatState } from "./adventure.js";
+import { plays, seatState, sale, saleItems } from "./adventure.js";
 function state(...hands) {
   const s = start(hands.length, [], [], "Expanded");
   s.party.forEach((h, i) => (h.hand = hands[i]));
@@ -107,8 +107,9 @@ test("Sheet order, repeat counts and legal gear", () => {
     }
     run(s, "card:" + id);
     assert.equal(power(h), 1 + cardPower(h, id));
-    run(s, "card:" + id, "sellcard:" + id);
-    assert.equal(h.gold, cards[id].value);
+    run(s, "card:" + id);
+    assert.equal(saleItems(s).includes(id), cards[id].value > 0);
+    assert(h.hand.includes(id));
     totalTreasures(s);
   }
 });
@@ -122,7 +123,7 @@ test("Both Quick gender sets reject unavailable upgrades without losing the item
       assert(!isUpgrade(h, h.bag[0]));
       invalid(s, "wear:0");
       assert.equal(bot(s), "wear:1");
-      run(s, "wear:1", "sell:0");
+      run(s, "wear:1", "discard:0");
     }
     assert.equal(power(h), 10);
   }
@@ -241,8 +242,8 @@ test("Lamp and Polymorph give treasure without a combat level", () => {
   }
 });
 test("Wand and Hoard recover exact cards including matching copies", () => {
-  const s = state([31, 40, 44], []);
-  run(s, "sellcard:31", "sellcard:40", "card:44:31");
+  const s = state([31, 40, 8, 44], []);
+  run(s, "sell:31,40,8", "card:44:31");
   assert.deepEqual(s.party[0].hand, [31]);
   totalTreasures(s);
   const t = state([44], []);
@@ -268,7 +269,6 @@ test("Level cards enforce standings, post-combat timing and final level restrict
   }
   const s = state([69], []);
   s.party[0].level = 6;
-  s.party[0].gold = 1000;
   invalid(s, "buyLevel");
   invalid(s, "card:69");
   run(combat(s, 1), "fight");
@@ -389,12 +389,12 @@ test("A first door can grant a trait. Hunting requires a held monster and locks 
   totalCards(s);
 });
 test("A face-down Door never fires on draw and is hidden in guest snapshots", () => {
-  for (const name of ["Cold Forge", "The Grabbag", "Elf", "Hidden Purse"]) {
+  for (const name of ["Cold Forge", "The Grabbag", "Elf", "Ember Sigil"]) {
     const s = state([3], [5]);
-    arrange(s, "Ember Sigil", name);
+    arrange(s, "Mirror Mist", name);
     run(s, "card:3", "kick", "take");
     assert.deepEqual(s.party[0].doors, [name]);
-    assert.equal(s.party[0].hexes, 2);
+    assert.equal(s.party[0].hexes, 1);
     assert.deepEqual(s.party[0].equipment, [3]);
     assert.equal(s.phase, "end");
     assert.equal(s.lastLoot, name);
@@ -412,17 +412,18 @@ test("A face-down Door never fires on draw and is hidden in guest snapshots", ()
   }
 });
 test("Held curses target the named seat, ignore door-only immunity and can be cancelled", () => {
-  const s = state([35], [], [39]);
-  deal(s, 0, "Mirror Mist", "Dry Spell");
+  const s = state([35], [3], [39]);
+  s.party[1].equipment.push(s.party[1].hand.pop());
+  deal(s, 0, "Mirror Mist", "Cold Forge");
   run(s, "card:35");
-  invalid(s, "cast:Dry Spell:8");
+  invalid(s, "cast:Cold Forge:8");
   run(s, "cast:Mirror Mist:0", "pass");
   assert.equal(s.party[0].gender, "Female");
   assert.equal(s.phase, "door");
-  run(s, "cast:Dry Spell:1", "card:39:2");
-  assert.equal(s.party[1].potions, 1);
+  run(s, "cast:Cold Forge:1", "card:39:2");
+  assert.deepEqual(s.party[1].equipment, [3]);
   assert.equal(actor(s), 0);
-  invalid(s, "cast:Dry Spell:1");
+  invalid(s, "cast:Cold Forge:1");
   totalCards(s);
 });
 test("Friendship offers one optional Door draw and no treasure", () => {
@@ -441,12 +442,17 @@ test("Friendship offers one optional Door draw and no treasure", () => {
 });
 test("The wand can recover a spent Door card and discard piles reshuffle separately", () => {
   const s = state([44], []);
-  deal(s, 0, "Sunleaf");
-  run(s, "collect:Sunleaf", "card:44:door-Sunleaf", "collect:Sunleaf");
-  assert.equal(s.party[0].potions, 3);
+  deal(s, 0, "Ember Sigil");
+  run(
+    s,
+    "collect:Ember Sigil",
+    "card:44:door-Ember Sigil",
+    "collect:Ember Sigil",
+  );
+  assert.equal(s.party[0].hexes, 3);
   s.party[1].doors.push(...s.doorDeck.splice(0));
   run(s, "kick");
-  assert.equal(s.party[0].potions, 4);
+  assert.equal(s.party[0].hexes, 4);
   assert.deepEqual(s.discard, [44]);
   totalCards(s);
 });
@@ -483,4 +489,68 @@ test("Avatar settings survive a room sync and discard invalid inputs", () => {
   );
   assert.equal(safePortrait("https://invalid.example"), null);
   assert.equal(safePortrait('data:image/webp;base64,abc"onclick="x'), null);
+});
+
+test("There are no wallets, free potions or crafting actions in either mode", () => {
+  for (const mode of ["Quick", "Expanded"]) {
+    const s = start(3, [], [], mode);
+    for (const h of s.party) {
+      for (const key of ["gold", "coins", "gp", "potions"]) assert(!(key in h));
+    }
+    invalid(s, "brew");
+    invalid(s, "buyLevel");
+    invalid(s, "sellcard:0");
+    invalid(combat(s), "drink");
+    assert(!("boost" in s));
+  }
+});
+test("Sale payments are atomic across hand and equipment with no change", () => {
+  const s = state([5, 16, 30, 0, 44], [34]);
+  run(s, "card:5");
+  const h = s.party[0];
+  const snapshot = structuredClone(s);
+  assert.deepEqual(sale(s, [5, 16]), { total: 1200, levels: 1, unused: 200 });
+  assert.deepEqual(s, snapshot);
+  for (const a of [
+    "sell:",
+    "sell:5",
+    "sell:5,5",
+    "sell:44,34",
+    "sell:34,5",
+    "sell:44,",
+    "sell:44,0.0",
+    "sell:044",
+    "sell:44,999",
+  ])
+    invalid(s, a);
+  run(s, "sell:5,16");
+  assert.deepEqual(h.equipment, []);
+  assert.deepEqual(h.hand, [30, 0, 44]);
+  assert.equal(h.level, 2);
+  invalid(s, "sell:30");
+  run(s, "sell:30,0,44");
+  assert.equal(h.level, 4);
+  assert(!("gold" in h));
+  totalCards(s);
+});
+test("Sale eligibility rejects inactive turns, combat, unpriced cards, and winning levels", () => {
+  const s = state([44, 55, 4, 67], []);
+  assert.deepEqual(saleItems(s), [44, 55]);
+  invalid(s, "sell:44,4");
+  invalid(s, "sell:67");
+  s.respond = 1;
+  invalid(s, "sell:44");
+  s.respond = null;
+  s.owner = 1;
+  invalid(s, "sell:44");
+  s.owner = 0;
+  combat(s);
+  invalid(s, "sell:44");
+  s.phase = "end";
+  s.party[0].level = 5;
+  assert.deepEqual(sale(s, [44, 55]), { total: 2300, levels: 1, unused: 1300 });
+  run(s, "sell:44");
+  assert.equal(s.party[0].level, 6);
+  invalid(s, "sell:55");
+  totalCards(s);
 });

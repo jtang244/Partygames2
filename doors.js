@@ -13,15 +13,9 @@ export const monsters = [
 
 export const curses = [
   ["Mirror Mist", "Swap gender. Return incompatible gear to hand."],
-  ["Pocket Leak", "Lose up to 300 GP."],
   ["Cold Forge", "Return your strongest item to hand."],
-  ["Dry Spell", "Lose one potion."],
 ];
-export const caches = [
-  ["Sunleaf", "Gain a power potion.", "potions", 1],
-  ["Ember Sigil", "Gain a hex.", "hexes", 1],
-  ["Hidden Purse", "Gain 2 gold.", "coins", 2],
-];
+export const caches = [["Ember Sigil", "Gain a hex."]];
 export const doorTypes = [
   ...traitTypes.map((name) => ({
     name,

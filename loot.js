@@ -6,7 +6,7 @@ import {
   score,
   attack,
   defense,
-} from "./adventure.js?v=9";
+} from "./adventure.js?v=12";
 export const heroes = ["Red", "Blue", "Green", "Orange", "Purple", "Pink"];
 export const slots = ["Weapon", "Helm", "Armor"];
 export const gear = [
@@ -46,8 +46,8 @@ export const canEquip = (hero, i) =>
   !!items[i] && (!requirement(i) || requirement(i) === hero.gender);
 export const isUpgrade = (hero, i) =>
   canEquip(hero, i) && bonus(i) > bonus(hero.worn[slot(i)]);
-export { monsters } from "./doors.js?v=9";
-import { monsters } from "./doors.js?v=9";
+export { monsters } from "./doors.js?v=12";
+import { monsters } from "./doors.js?v=12";
 export const power = (h) =>
   h.equipment ? score(h) : h.level + h.worn.reduce((a, i) => a + bonus(i), 0);
 export const target = (s) =>
@@ -56,7 +56,6 @@ export const strength = (s) =>
   s.edition
     ? attack(s)
     : power(s.party[s.t]) +
-      (s.boost ? 3 : 0) +
       (s.helper != null ? Math.ceil(power(s.party[s.helper]) / 2) : 0);
 export const actor = (s) => s.respond ?? s.t;
 const roll = (n) => Math.floor(Math.random() * n);
@@ -85,9 +84,7 @@ export function start(n, _colors = [], choices = [], edition = "Quick") {
       race: "Human",
       worn: [0, 3, 6],
       bag: [],
-      potions: 1,
       hexes: 1,
-      coins: 0,
     })),
     respond: null,
     helper: null,
@@ -96,10 +93,8 @@ export function start(n, _colors = [], choices = [], edition = "Quick") {
 }
 function gain(s, p, i) {
   const h = s.party[p];
-  if (h.worn.includes(i) || h.bag.includes(i) || h.bag.length >= 6) {
-    h.coins += 2;
-    return "2 gold";
-  }
+  if (h.worn.includes(i) || h.bag.includes(i)) return "no new item (duplicate)";
+  if (h.bag.length >= 6) return "no new item (backpack full)";
   h.bag.push(i);
   return itemName(i) + (requirement(i) ? " (" + requirement(i) + " only)" : "");
 }
@@ -128,15 +123,7 @@ function harm(s) {
     h.level--;
     return "Lost a level.";
   }
-  if (h.potions) {
-    h.potions--;
-    return "Lost a potion.";
-  }
-  if (h.coins) {
-    h.coins--;
-    return "Lost 1 gold.";
-  }
-  return "Your starter gear kept you safe.";
+  return "No level to lose.";
 }
 function next(s) {
   s.t = (s.t + 1) % s.n;
@@ -148,7 +135,6 @@ function next(s) {
     helper: null,
     asked: false,
     hex: false,
-    boost: false,
     die: 0,
     result: null,
     caught: false,
@@ -158,7 +144,7 @@ function next(s) {
 }
 export function move(s, a) {
   if (typeof a !== "string" || s.phase === "over") return false;
-  if (s.edition) return moveExpanded(s,a);
+  if (s.edition) return moveExpanded(s, a);
   const h = s.party[s.t],
     p = actor(s);
   const id = Number(a.split(":")[1]);
@@ -189,8 +175,7 @@ export function move(s, a) {
     fx = "kick";
     if (s.round > 1 && h.level < 6 && roll(5) === 0) {
       s.phase = "cache";
-      h.coins += 2;
-      note(s, "Found 2 gold. Take an item or hunt a monster for a level.");
+      note(s, "Take an item or hunt a monster for a level.");
     } else encounter(s);
   } else if (s.phase === "cache" && a === "take") {
     s.phase = "end";
@@ -199,11 +184,6 @@ export function move(s, a) {
   } else if (s.phase === "cache" && a === "hunt") {
     encounter(s);
     fx = "summon";
-  } else if (s.phase === "combat" && a === "drink" && !s.boost && h.potions) {
-    h.potions--;
-    s.boost = true;
-    fx = "equip";
-    note(s, "Potion · +3 power this fight.");
   } else if (
     s.phase === "combat" &&
     /^ask:[0-5]$/.test(a) &&
@@ -223,7 +203,6 @@ export function move(s, a) {
       fx = "win";
       s.result = "won";
       h.level++;
-      h.coins++;
       const recipient = s.helper ?? s.t;
       const prize = gain(s, recipient, treasure(s.party[recipient], h.level));
       note(
@@ -234,7 +213,7 @@ export function move(s, a) {
           total +
           " vs " +
           target(s) +
-          ". Level up! +1 gold. " +
+          ". Level up! " +
           (s.helper != null ? "P" + (recipient + 1) + " gets " : "Found ") +
           prize +
           ".",
@@ -274,7 +253,7 @@ export function move(s, a) {
     next(s);
   } else if (
     ["door", "end"].includes(s.phase) &&
-    /^(wear|sell):[0-5]$/.test(a) &&
+    /^(wear|discard):[0-5]$/.test(a) &&
     h.bag[id] != null
   ) {
     const item = h.bag[id];
@@ -286,18 +265,9 @@ export function move(s, a) {
       fx = "equip";
       note(s, "Equipped " + itemName(item) + ".");
     } else {
-      h.coins += bonus(item);
       h.bag.splice(id, 1);
-      note(s, "Sold " + itemName(item) + " for " + bonus(item) + " gold.");
+      note(s, "Discarded " + itemName(item) + ".");
     }
-  } else if (
-    ["door", "end"].includes(s.phase) &&
-    a === "brew" &&
-    h.coins >= 3
-  ) {
-    h.coins -= 3;
-    h.potions++;
-    note(s, "Brewed a power potion.");
   } else return false;
   s.rev++;
   s.fx = fx;
@@ -315,7 +285,6 @@ export function bot(s) {
       return "hunt";
     case "combat": {
       const need = target(s) - strength(s);
-      if (need > 3 && h.potions && !s.boost) return "drink";
       if (need > 4 && !s.asked) return "ask:" + ((s.t + 1) % s.n);
       return need > 5 ? "run" : "fight";
     }
@@ -323,8 +292,7 @@ export function bot(s) {
     case "end": {
       const id = h.bag.findIndex((i) => isUpgrade(h, i));
       if (id >= 0) return "wear:" + id;
-      if (h.bag.length) return "sell:0";
-      if (h.coins >= 3 && !h.potions) return "brew";
+      if (h.bag.length) return "discard:0";
       return s.phase === "door" ? "kick" : "end";
     }
   }

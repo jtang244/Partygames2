@@ -6,7 +6,7 @@ import {
   hunts,
   curses,
   caches,
-} from "./doors.js?v=9";
+} from "./doors.js?v=12";
 import {
   cards,
   blocked,
@@ -21,7 +21,7 @@ import {
 export const score = (h) => h.level + equipmentPower(h);
 export const defense = (s) => s.foe.base + (s.hex ? 2 : 0) + s.foeBonus;
 export const attack = (s) =>
-  (score(s.party[s.t]) + (s.boost ? 3 : 0) + s.heroBonus) * (s.double ? 2 : 1) +
+  (score(s.party[s.t]) + s.heroBonus) * (s.double ? 2 : 1) +
   (s.helper == null ? 0 : Math.ceil(score(s.party[s.helper]) / 2));
 const roll = (n) => Math.floor(Math.random() * n);
 const who = (p) => "P" + (p + 1);
@@ -44,9 +44,8 @@ function draw(s, p, n = 1) {
   while (n-- > 0) {
     if (!s.deck.length) s.deck = shuffle(s.discard.splice(0));
     if (!s.deck.length) {
-      names.push("1 gold (empty deck)");
-      s.party[p].coins++;
-      continue;
+      names.push("no more treasure");
+      break;
     }
     const id = s.deck.pop();
     names.push(cards[id].name);
@@ -68,7 +67,6 @@ function reset(s) {
     respond: null,
     helper: null,
     asked: false,
-    boost: false,
     hex: false,
     die: 0,
     foe: null,
@@ -137,7 +135,6 @@ export function expanded(s) {
       doors: [],
       hand: [],
       equipment: [],
-      gold: 0,
     });
     draw(s, i, 4);
     for (let j = 0; j < 4; j++) takeDoor(s, i);
@@ -199,9 +196,6 @@ function curse(s) {
       tidy(h);
       break;
     case 1:
-      h.gold = Math.max(0, h.gold - 300);
-      break;
-    case 2:
       if (h.equipment.length) {
         const id = [...h.equipment].sort(
           (a, b) => cardPower(h, b) - cardPower(h, a),
@@ -210,9 +204,6 @@ function curse(s) {
         h.hand.push(id);
         tidy(h);
       }
-      break;
-    case 3:
-      h.potions = Math.max(0, h.potions - 1);
       break;
   }
   endCurse(s, who(target) + " · " + curses[id][0] + " · " + curses[id][1]);
@@ -257,14 +248,13 @@ function win(s, msg) {
   const h = s.party[s.t],
     p = s.forced ? s.t : (s.helper ?? s.t);
   h.level++;
-  h.coins++;
   finish(
     s,
     "won",
     msg +
       " " +
       who(s.t) +
-      " gains a level and 1 gold. " +
+      " gains a level. " +
       who(p) +
       " gets " +
       draw(s, p) +
@@ -279,12 +269,6 @@ function loss(s, escape) {
   if (h.level > 1) {
     h.level--;
     penalty = "Lost a level.";
-  } else if (h.potions) {
-    h.potions--;
-    penalty = "Lost a potion.";
-  } else if (h.coins) {
-    h.coins--;
-    penalty = "Lost 1 gold.";
   }
   s.caught = escape;
   finish(
@@ -396,11 +380,8 @@ export function plays(s, p = s.respond ?? s.t, phase = s.phase) {
           )
             add(id, "Gain level");
         }
-        opts.push({
-          id,
-          action: "sellcard:" + id,
-          label: c.value ? "Sell · " + c.value : "Discard",
-        });
+        if (!c.value)
+          opts.push({ id, action: "discardcard:" + id, label: "Discard" });
       }
     }
     if (["combat", "reaction"].includes(phase)) {
@@ -447,9 +428,8 @@ function use(s, choice) {
     k = Number(arg),
     c = cards[id];
   const msg = who(p) + " · " + c.name + " · " + label;
-  if (action.startsWith("sellcard:")) {
+  if (action.startsWith("discardcard:")) {
     spend(s, p, id);
-    h.gold += c.value;
   } else if (c.gear && camp(s.phase)) {
     const on = h.equipment.includes(id);
     remove(on ? h.equipment : h.hand, id);
@@ -521,7 +501,6 @@ function use(s, choice) {
         helper: null,
         forced: false,
         asked: false,
-        boost: false,
         double: false,
         phase: "combat",
       });
@@ -541,8 +520,8 @@ function use(s, choice) {
   note(s, msg + ".");
 }
 function collect(s, card) {
-  const [name, text, field, n] = caches[card.id];
-  s.party[s.t][field] += n;
+  const [name, text] = caches[card.id];
+  s.party[s.t].hexes++;
   s.doorDiscard.push(name);
   note(s, name + " · " + text);
 }
@@ -569,18 +548,63 @@ function lootRoom(s) {
   s.lootSeat = p;
   s.lootRev = s.rev + 1;
   s.lastLoot = takeDoor(s, p) ?? null;
-  if (!s.lastLoot) s.party[p].coins++;
   finish(
     s,
     "loot",
-    who(p) +
-      (s.lastLoot
-        ? " drew a Door card."
-        : " found 1 gold. The Door deck is empty."),
+    who(p) + (s.lastLoot ? " drew a Door card." : " found an empty Door deck."),
     "equip",
   );
 }
+// A sale uses physical card IDs. No running balance or partial payment.
+export function saleItems(s) {
+  if (
+    !s.edition ||
+    s.respond != null ||
+    s.t !== s.owner ||
+    !traitWindow(s.phase)
+  )
+    return [];
+  const h = s.party[s.t];
+  if (h.level >= s.max - 1) return [];
+  return [...h.hand, ...h.equipment].filter((id) => cards[id].value > 0);
+}
+export function sale(s, ids) {
+  const available = new Set(saleItems(s));
+  if (!available.size || ids.some((id) => !available.delete(id))) return null;
+  const total = ids.reduce((sum, id) => sum + cards[id].value, 0);
+  const levels = Math.min(
+    Math.floor(total / 1000),
+    s.max - 1 - s.party[s.t].level,
+  );
+  return { total, levels, unused: total - 1000 * levels };
+}
 export function moveExpanded(s, a) {
+  if (a.startsWith("sell:")) {
+    if (
+      a.length > 5 + cards.length * 3 ||
+      !/^sell:(0|[1-9]\d?)(,(0|[1-9]\d?))*$/.test(a)
+    )
+      return false;
+    const ids = a.slice(5).split(",").map(Number);
+    const quote = sale(s, ids);
+    if (!quote?.levels) return false;
+    for (const id of ids) spend(s, s.t, id);
+    s.party[s.t].level += quote.levels;
+    note(
+      s,
+      who(s.t) +
+        " sold " +
+        ids.map((id) => cards[id].name).join(", ") +
+        " for " +
+        quote.levels +
+        " level" +
+        (quote.levels === 1 ? "" : "s") +
+        ".",
+    );
+    s.fx = "equip";
+    s.rev++;
+    return true;
+  }
   const p = s.respond ?? s.t,
     h = s.party[p],
     phase = s.phase;
@@ -633,11 +657,6 @@ export function moveExpanded(s, a) {
       note(s, who(p) + " cast a hex.");
     }
     nextResponse(s, "reaction");
-  } else if (is("combat", "drink") && !s.boost && h.potions) {
-    h.potions--;
-    s.boost = true;
-    s.fx = "equip";
-    note(s, "Potion · +3 power.");
   } else if (
     phase === "combat" &&
     /^ask:[0-5]$/.test(a) &&
@@ -665,19 +684,6 @@ export function moveExpanded(s, a) {
     s.respond = null;
     s.glued = true;
     escape(s);
-  } else if (camp(phase) && a === "brew" && h.coins >= 3) {
-    h.coins -= 3;
-    h.potions++;
-    note(s, "Brewed a power potion.");
-  } else if (
-    camp(phase) &&
-    a === "buyLevel" &&
-    h.gold >= 1000 &&
-    h.level < s.max - 1
-  ) {
-    h.gold -= 1000;
-    h.level++;
-    note(s, "Bought a level for 1,000 gold pieces.");
   } else if (is("end", "end")) {
     s.owner = (s.owner + 1) % s.n;
     if (s.owner === 0 && ++s.round % 3 === 0)
@@ -714,12 +720,15 @@ export function botExpanded(s) {
     if (equip) return equip.action;
     const level = opts.find((o) => o.id >= 63 && o.action.startsWith("card"));
     if (level) return level.action;
-    if (h.gold >= 1000 && h.level < s.max - 1) return "buyLevel";
-    if (h.coins >= 3 && !h.potions) return "brew";
-    const sell = opts.find(
-      (o) => o.action.startsWith("sellcard") && cards[o.id].gear,
-    );
-    if (sell) return sell.action;
+    // Bundle surplus gear only when it pays for a level.
+    if (h.level < s.max - 1) {
+      const bundle = [];
+      for (const id of h.hand) {
+        if (!cards[id].gear || !cards[id].value) continue;
+        bundle.push(id);
+        if (sale(s, bundle)?.levels) return "sell:" + bundle.join(",");
+      }
+    }
     return s.phase === "door" ? "kick" : "end";
   }
   if (s.phase === "cache") {
@@ -739,7 +748,6 @@ export function botExpanded(s) {
     if (need > 3) {
       const boost = opts.find((o) => o.action.endsWith(":hero") || o.id === 45);
       if (boost) return boost.action;
-      if (h.potions && !s.boost) return "drink";
       if (!s.asked && !s.double) return "ask:" + ((p + 1) % s.n);
     }
     return need > 5 ? "run" : "fight";
