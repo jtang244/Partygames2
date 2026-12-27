@@ -1,4 +1,4 @@
-import { genders } from "./cards.js?v=9";
+import { genders } from "./cards.js?v=13";
 import {
   expanded,
   moveExpanded,
@@ -6,7 +6,7 @@ import {
   score,
   attack,
   defense,
-} from "./adventure.js?v=12";
+} from "./adventure.js?v=13";
 export const heroes = ["Red", "Blue", "Green", "Orange", "Purple", "Pink"];
 export const slots = ["Weapon", "Helm", "Armor"];
 export const gear = [
@@ -20,7 +20,7 @@ export const gear = [
   ["Phoenix helm", "Storm horns", "Astral hood"],
   ["Dragon plate", "Sun mail", "Void armor"],
 ];
-export { genders, roles, races, editions } from "./cards.js?v=9";
+export { genders, roles, races, editions } from "./cards.js?v=13";
 // Each pair has the same slot and strength. Regular gear stays universal.
 const relics = [
   ["Rift saber", "Solar axe"],
@@ -46,8 +46,8 @@ export const canEquip = (hero, i) =>
   !!items[i] && (!requirement(i) || requirement(i) === hero.gender);
 export const isUpgrade = (hero, i) =>
   canEquip(hero, i) && bonus(i) > bonus(hero.worn[slot(i)]);
-export { monsters } from "./doors.js?v=12";
-import { monsters } from "./doors.js?v=12";
+export { monsters } from "./doors.js?v=13";
+import { monsters } from "./doors.js?v=13";
 export const power = (h) =>
   h.equipment ? score(h) : h.level + h.worn.reduce((a, i) => a + bonus(i), 0);
 export const target = (s) =>

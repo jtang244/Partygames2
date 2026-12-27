@@ -1,16 +1,16 @@
 import * as watch from "./watch.js?v=11";
 import { watchLobby, watchTable, watchRules } from "./watch-ui.js?v=11";
-import { seatState } from "./adventure.js?v=12";
+import { seatState } from "./adventure.js?v=13";
 import {
   paints,
   editor,
   appearance,
   portrait,
   safePortrait,
-} from "./avatar.js?v=12";
-import { catalog } from "./catalog.js?v=12";
-import * as loot from "./loot.js?v=12";
-import { dungeon, instructions } from "./dungeon.js?v=12";
+} from "./avatar.js?v=13";
+import { catalog } from "./catalog.js?v=13";
+import * as loot from "./loot.js?v=13";
+import { dungeon, instructions } from "./dungeon.js?v=13";
 import { pieceNames, walkTime, throwTime } from "./motion.js?v=3";
 import { home, sky, icon } from "./home.js?v=12";
 import {

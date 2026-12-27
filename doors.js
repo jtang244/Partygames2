@@ -1,4 +1,4 @@
-import { traitTypes, traitSlot } from "./cards.js?v=9";
+import { traitTypes, traitSlot } from "./cards.js?v=13";
 export const monsters = [
   ["Moss Muncher", 0, "slime", "#63de85"],
   ["Fangberry", 1, "bat", "#ce62fe"],

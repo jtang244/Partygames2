@@ -1,11 +1,11 @@
-import { doors, doorTypes, monsterPower } from "./doors.js?v=12";
+import { doors, doorTypes, monsterPower } from "./doors.js?v=13";
 import {
   cards,
   description,
   blocked,
   traitTypes,
   cardPower,
-} from "./cards.js?v=9";
+} from "./cards.js?v=13";
 import {
   plays,
   traitWindow,
@@ -13,7 +13,7 @@ import {
   mayHex,
   saleItems,
   sale,
-} from "./adventure.js?v=12";
+} from "./adventure.js?v=13";
 // Each atlas is a 5×5 grid in deck order. The two reprints use their first copy's art.
 // The original Door sheet has gaps where retired cards used to be.
 const doorSlots = { "Cold Forge": 18, "Ember Sigil": 21 };

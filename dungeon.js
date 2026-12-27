@@ -1,5 +1,5 @@
-import { hunts, doors } from "./doors.js?v=12";
-import { portrait } from "./avatar.js?v=12";
+import { hunts, doors } from "./doors.js?v=13";
+import { portrait } from "./avatar.js?v=13";
 import {
   openSale,
   hand,
@@ -9,9 +9,9 @@ import {
   doorCard,
   treasurePanel,
   cardActions,
-} from "./catalog.js?v=12";
-import { traitActions } from "./adventure.js?v=12";
-import { blocked, cards } from "./cards.js?v=9";
+} from "./catalog.js?v=13";
+import { traitActions } from "./adventure.js?v=13";
+import { blocked, cards } from "./cards.js?v=13";
 import {
   actor,
   power,
@@ -28,20 +28,20 @@ import {
   bot,
   move,
   duration,
-} from "./loot.js?v=12";
+} from "./loot.js?v=13";
 
 export const instructions = `<h3>Lootbound</h3>
 <p>Be the first to reach level 7. Kick down a door each turn.</p>
 <div class="light tip">Your power is your level plus equipped gear. Fight to roll a six-sided die. Match or beat the monster with your power plus the roll to win a level and an item.</div>
-<p>Before fighting, you may offer the item to a helper for half their power, rounded up. You keep the level. From round 2 the next player can hex your monster for +2. Everyone refills one hex at the start of rounds 3, 6, 9 and so on.</p>
-<p>Run away on a roll of 3 or higher and sneak off with an item. Lose a fight or get caught and lose a level. You cannot drop below level 1.</p>
+<p>Before fighting, you may offer the item to a helper for half their power, rounded up. You keep the level. From round 2 the next player can hex your monster for +2. At the start of every third round, heroes with no hexes get one.</p>
+<p>Run away on a roll of 3 or higher. Lose a fight or get caught and lose a level. You cannot drop below level 1.</p>
 <p>Tap a card to inspect it and choose an action. Gold corners mark playable cards. Open Loadout to see your hand, equipped items and supplies. Tap a party member to inspect their gear.</p>
-<h3>Quick</h3><p>At a cache, take an item or hunt a random monster. Six relics have gender requirements. Your pack holds six items. Discard spare gear to make space. You can’t keep duplicates.</p>
+<h3>Quick</h3><p>A successful escape earns an item. At a cache, take an item or hunt a random monster. Six relics have gender requirements. Your pack holds six items. Discard spare gear to make space. You can’t keep duplicates.</p>
 <h3>Expanded · 70 treasures</h3><p>Start with four Door cards and four treasures. A face-up monster attacks. A curse takes effect immediately. Keep a class or race card until you play it. If there’s no fight, loot a face-down Door card or hunt a monster from your hand.</p>
 <p>Use Loadout to cast held curses, collect supplies or play cards before kicking, after a peaceful door or at the end of your turn. Keep one class and one race in play. Replacing or discarding a card returns incompatible gear to your hand.</p>
 <p>On your turn outside combat, select Sell items in Loadout. Combine items from your hand and equipment in one sale. Each full 1,000 GP gains a level. Any excess is lost. Only combat can win the game.</p>
-<p>You have two hands and one slot each for headgear, armor and footgear. Carry one equipped Big item unless you’re a Dwarf. Hireling allows one exception. Removing it or changing gender returns incompatible gear to your hand.</p>
-<p>Play cards during combat. Rivals with playable cards can respond before you fight. Only the next player can hex you. Ring holders can block door curses. After a transferred fight, the original player may loot the room. Discards are shuffled back in when the draw pile runs out. Party shows cards in play and hand sizes.</p>`;
+<p>You have two hands and one slot each for headgear, armor and footgear. Carry one equipped Big item unless you’re a Dwarf. Hireling allows one extra item. Sacrifice it to escape and lose its extra item too.</p>
+<p>Escaping earns no treasure unless you have the Tuba of Charm. Solo rewards are private. Assisted combat rewards are public. Rivals with playable cards can respond before you fight. Only the next player can hex you. Ring holders can block door curses. After a transferred fight, the original player may loot the room. Discards are shuffled back in when the draw pile runs out. Party shows cards in play and hand sizes.</p>`;
 
 const scenes = {
   kick: "Kicking down the door…",
@@ -159,6 +159,7 @@ export function dungeon({
         : actions;
     };
     switch (s.phase) {
+      case "afterCombat":
       case "die":
       case "curse":
       case "rescue":
@@ -285,9 +286,13 @@ export function dungeon({
         return (
           title(
             chance,
-            h.equipment?.some((i) => [36, 37].includes(i))
-              ? "Your gear guarantees escape."
-              : "Run on 3+ to escape with an item.",
+            !s.edition
+              ? "Run on 3+ to escape with an item."
+              : h.equipment.includes(37)
+                ? "Guaranteed escape with one treasure."
+                : h.equipment.includes(36)
+                  ? "Guaranteed escape."
+                  : "Run on 3+ to escape.",
           ) +
           row(
             primary("fight", "Fight", "sword"),
@@ -515,7 +520,7 @@ export function dungeon({
     }
     schedule();
   }
-  import("./vault.js?v=12")
+  import("./vault.js?v=13")
     .then(({ vault }) => {
       if (!dead) view = vault(stage);
     })

@@ -198,7 +198,7 @@ test("Forced help pays no treasure to the helper, double power requires fighting
   assert.equal(strength(t), 2);
   invalid(t, "ask:1");
 });
-test("Escape, Glue, retry, Loaded Die, invisibility, Tuba and bonus treasure", () => {
+test("Escape, Glue, retry, Loaded Die, invisibility, Tuba and escape treasure", () => {
   for (const id of [2, 4, 31, 40]) {
     const s = combat(state([id, 42], [46]));
     run(s, "card:" + id);
@@ -214,14 +214,15 @@ test("Escape, Glue, retry, Loaded Die, invisibility, Tuba and bonus treasure", (
     const s = state([id], []);
     run(s, "card:" + id);
     rng(0, () => run(combat(s), "run"));
-    assert.equal(s.party[0].hand.length, id === 36 ? 1 : 2);
+    assert.equal(s.party[0].hand.length, id === 36 ? 0 : 1);
   }
 });
 test("Transfer awards the new fighter then returns the turn to the original seat", () => {
   const s = combat(state([58], [], []), 1);
   run(s, "card:58:2");
   assert.equal(actor(s), 2);
-  run(s, "fight");
+  assert.equal(s.foe.base, 4);
+  rng(0.99, () => run(s, "fight"));
   assert.equal(s.party[2].level, 2);
   assert.equal(actor(s), 0);
   assert.equal(s.phase, "returnLoot");

@@ -43,7 +43,7 @@ export const cards = [
     "",
     "",
     false,
-    "Use one extra item despite its limits. Discard to escape automatically.",
+    "Use one extra item despite its limits. Discard this card and its extra item to escape.",
   ),
   gear("Horny Helmet", 1, 600, "Headgear", "", false, "+3 instead for an Elf."),
   gear("Slimy Armor", 1, 200, "Armor"),
@@ -100,7 +100,7 @@ export const cards = [
     "1 Hand",
     "",
     true,
-    "Add 3 to escape rolls and take a bonus treasure on a successful escape.",
+    "Add 3 to escape rolls and take one treasure on a successful escape.",
   ),
   ring(),
   ring(),
@@ -178,7 +178,7 @@ export const cards = [
     "Gain a level and take one from another hero above level 1.",
   ),
   level("Whine at the GM", " You must be below the highest level."),
-  level("Mutilate the Bodies", " Play only after combat."),
+  level("Mutilate the Bodies", " Play after any combat."),
   level("Convenient Addition Error"),
   level("1,000 Gold Pieces"),
   level("Bribe GM with Food"),
@@ -231,20 +231,19 @@ export function equipLimits(h, ids) {
   if (big > 1 && h.race !== "Dwarf") return "Big item limit";
   return "";
 }
+// Prefer the newest item when more than one could be the Hireling's extra.
+export function hirelingItem(h, ids = h.equipment) {
+  if (!ids.includes(4) || !equipLimits(h, ids)) return;
+  return [...ids].reverse().find(
+    (i) =>
+      i !== 4 &&
+      !equipLimits(
+        h,
+        ids.filter((x) => x !== i),
+      ),
+  );
+}
 export function blocked(h, ids) {
   const reason = equipLimits(h, ids);
-  if (
-    reason &&
-    ids.includes(4) &&
-    ids.some(
-      (i) =>
-        i !== 4 &&
-        !equipLimits(
-          h,
-          ids.filter((x) => x !== i),
-        ),
-    )
-  )
-    return "";
-  return reason;
+  return reason && hirelingItem(h, ids) != null ? "" : reason;
 }

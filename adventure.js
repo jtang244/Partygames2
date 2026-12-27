@@ -6,16 +6,17 @@ import {
   hunts,
   curses,
   caches,
-} from "./doors.js?v=12";
+} from "./doors.js?v=13";
 import {
   cards,
   blocked,
+  hirelingItem,
   cardPower,
   equipmentPower,
   genders,
   traitTypes,
   traitSlot,
-} from "./cards.js?v=9";
+} from "./cards.js?v=13";
 
 // The player owning a turn can differ from the fighter after a transfer.
 export const score = (h) => h.level + equipmentPower(h);
@@ -59,6 +60,18 @@ function draw(s, p, n = 1) {
   // Keep Hoard out of its own draws, even on an empty deck.
   if (hoard) s.discard.push(62);
   return names.join(", ");
+}
+// Only assisted combat rewards are face up. Never put a private draw in
+// the shared event history, including the extra cards drawn by Hoard.
+function reward(s, p, count = 1, faceUp = false) {
+  const before = s.party[p].hand.length;
+  const names = draw(s, p, count);
+  const drawn = s.party[p].hand.length - before;
+  if (faceUp || !drawn) return names;
+  s.lastLoot = names;
+  s.lootSeat = p;
+  s.lootRev = s.rev + 1;
+  return drawn === 1 ? "a Treasure card" : drawn + " Treasure cards";
 }
 function reset(s) {
   Object.assign(s, {
@@ -105,6 +118,7 @@ export function seatState(s, seat) {
   return {
     ...s,
     deck: [],
+    queue: [],
     doorDeck: [],
     treasuresLeft: s.deck.length,
     lastLoot: s.lootSeat === seat ? s.lastLoot : null,
@@ -160,6 +174,11 @@ function spend(s, p, id) {
   const h = s.party[p];
   if (h.hand.includes(id)) remove(h.hand, id);
   else {
+    const extra = id === 4 ? hirelingItem(h) : undefined;
+    if (extra != null) {
+      remove(h.equipment, extra);
+      s.discard.push(extra);
+    }
     remove(h.equipment, id);
     tidy(h);
   }
@@ -215,20 +234,25 @@ function nextResponse(s, phase) {
   else s.phase = "combat";
 }
 export const mayHex = (s, p) =>
-  s.round > 1 && p === (s.t + 1) % s.n && !!s.party[p].hexes;
+  !s.hex && s.round > 1 && p === (s.t + 1) % s.n && !!s.party[p].hexes;
 const others = (s) =>
   Array.from({ length: s.n - 1 }, (_, i) => (s.t + 1 + i) % s.n);
 function challenge(s, card) {
   const { id, name } = card;
   s.foe = { id, card: name, base: monsterPower(s.party[s.t], id) };
+  reactions(s);
+  note(s, monsters[id][0] + " guards the vault.");
+}
+function reactions(s) {
   s.queue = others(s).filter(
     (p) => mayHex(s, p) || plays(s, p, "reaction").length,
   );
   nextResponse(s, "reaction");
-  note(s, monsters[id][0] + " guards the vault.");
 }
 function finish(s, result, msg, fx) {
+  const justFought = !!s.foe && !s.combatDone;
   s.respond = null;
+  s.queue = [];
   if (s.foe?.card) {
     s.doorDiscard.push(s.foe.card);
     delete s.foe.card;
@@ -243,6 +267,23 @@ function finish(s, result, msg, fx) {
     s.phase = "returnLoot";
   }
   note(s, msg);
+  // The owner can already play this card during the end phase. Give a
+  // different holder one opportunity before the owner resumes their turn.
+  if (justFought && s.party[s.t].level < s.max) {
+    const holder = s.party.findIndex(
+      (h, i) => i !== s.owner && h.level < s.max - 1 && h.hand.includes(65),
+    );
+    if (holder >= 0) {
+      s.resumeAfterCombat = s.phase;
+      s.phase = "afterCombat";
+      s.respond = holder;
+    }
+  }
+}
+function resumeTurn(s) {
+  s.phase = s.resumeAfterCombat;
+  delete s.resumeAfterCombat;
+  s.respond = null;
 }
 function win(s, msg) {
   const h = s.party[s.t],
@@ -257,7 +298,7 @@ function win(s, msg) {
       " gains a level. " +
       who(p) +
       " gets " +
-      draw(s, p) +
+      reward(s, p, 1, s.helper != null) +
       ".",
     "win",
   );
@@ -288,8 +329,10 @@ function escape(s) {
     note(s, "Escape succeeded. Force another roll?");
     return;
   }
-  const prizes = draw(s, s.t, s.party[s.t].equipment.includes(37) ? 2 : 1);
-  finish(s, "fled", "Escaped! Found " + prizes + ".", "run");
+  const prize = s.party[s.t].equipment.includes(37)
+    ? " Tuba of Charm found " + reward(s, s.t) + "."
+    : "";
+  finish(s, "fled", "Escaped!" + prize, "run");
 }
 function resolve(s) {
   if (s.rolling === "fight") {
@@ -350,6 +393,10 @@ export function plays(s, p = s.respond ?? s.t, phase = s.phase) {
       label,
       action: "card:" + id + (arg === "" ? "" : ":" + arg),
     });
+  if (phase === "afterCombat") {
+    if (h.level < s.max - 1 && h.hand.includes(65)) add(65, "Gain level");
+    return opts;
+  }
   if (phase === "curse") {
     h.hand
       .filter((id) => [38, 39].includes(id))
@@ -359,7 +406,7 @@ export function plays(s, p = s.respond ?? s.t, phase = s.phase) {
   for (const id of [...h.hand, ...h.equipment]) {
     const c = cards[id],
       worn = h.equipment.includes(id);
-    if (camp(phase)) {
+    if (traitWindow(phase)) {
       if (worn) add(id, "Remove");
       else {
         if (c.gear && !blocked(h, [...h.equipment, id])) add(id, "Equip");
@@ -393,8 +440,11 @@ export function plays(s, p = s.respond ?? s.t, phase = s.phase) {
         add(id, "Hero +" + n, "hero");
         add(id, "Monster +" + n, "foe");
       }
-      if (id === 55 || id === 59)
-        add(id, id === 55 ? "Claim treasure" : "Loot the room");
+      if (id === 55)
+        add(id, p === s.t ? "Claim treasure" : "Give treasure to " + who(s.t));
+      if (id === 59) add(id, "Dismiss monster");
+      if (phase === "reaction" && p === s.helper && [31, 40].includes(id))
+        add(id, "Escape together");
       if (id === 58 && !s.transferred)
         s.party.forEach((u, i) => {
           if (i !== s.t) add(id, "Transfer to " + who(i), i);
@@ -402,8 +452,13 @@ export function plays(s, p = s.respond ?? s.t, phase = s.phase) {
       if (id === 60 && s.foe.id === 8) add(id, "Defeat the Nose", "nose");
     }
     if (phase === "combat") {
-      if ([31, 40].includes(id) || id === 4 || (id === 2 && defense(s) <= 5))
-        add(id, "Escape");
+      if ([31, 40].includes(id) || id === 4 || (id === 2 && defense(s) <= 5)) {
+        const extra = id === 4 && worn ? hirelingItem(h) : undefined;
+        add(
+          id,
+          extra == null ? "Escape" : "Escape and lose " + cards[extra].name,
+        );
+      }
       if (id === 43 && s.t === s.owner) add(id, "Claim treasure");
       if (id === 45 && s.helper == null && !s.double) add(id, "Double power");
       if (id === 41 && worn && !s.asked && !s.double && h.level < s.max - 1)
@@ -430,8 +485,13 @@ function use(s, choice) {
   const msg = who(p) + " · " + c.name + " · " + label;
   if (action.startsWith("discardcard:")) {
     spend(s, p, id);
-  } else if (c.gear && camp(s.phase)) {
+  } else if (c.gear && traitWindow(s.phase)) {
     const on = h.equipment.includes(id);
+    const extra = on && id === 4 ? hirelingItem(h) : undefined;
+    if (extra != null) {
+      remove(h.equipment, extra);
+      h.hand.push(extra);
+    }
     remove(on ? h.equipment : h.hand, id);
     (on ? h.hand : h.equipment).push(id);
     tidy(h);
@@ -440,6 +500,7 @@ function use(s, choice) {
     s.asked = true;
     s.helper = k;
     s.forced = true;
+    reactions(s);
   } else if (id === 38 || id === 39) {
     spend(s, k, id);
     endCurse(s, who(k) + " cancelled the curse.");
@@ -448,6 +509,7 @@ function use(s, choice) {
     spend(s, p, id);
     if (id >= 63) {
       h.level++;
+      if (s.phase === "afterCombat") resumeTurn(s);
       if (id === 63) s.party[k].level--;
     } else if (id === 44) {
       if (arg.startsWith("door-")) {
@@ -459,9 +521,9 @@ function use(s, choice) {
       }
       remove(s.discard, k);
       if (k === 62) {
-        const reward = draw(s, p, 3);
+        const extra = reward(s, p, 3);
         s.discard.push(k);
-        note(s, "Hoard! " + reward);
+        note(s, "Hoard! " + extra);
         return;
       }
       h.hand.push(k);
@@ -488,7 +550,12 @@ function use(s, choice) {
       finish(
         s,
         "loot",
-        c.name + " · " + who(s.t) + " found " + draw(s, s.t) + ".",
+        c.name +
+          " · " +
+          who(s.t) +
+          " found " +
+          reward(s, s.t, 1, s.helper != null) +
+          ".",
         "equip",
       );
       return;
@@ -504,6 +571,8 @@ function use(s, choice) {
         double: false,
         phase: "combat",
       });
+      s.foe.base = monsterPower(s.party[k], s.foe.id);
+      reactions(s);
     } else if (arg === "nose") {
       win(s, msg);
       return;
@@ -621,7 +690,8 @@ export function moveExpanded(s, a) {
   else if (is("door", "kick")) {
     kick(s);
     s.fx = "kick";
-  } else if (is("curse", "pass")) nextResponse(s, "curse");
+  } else if (is("afterCombat", "pass")) resumeTurn(s);
+  else if (is("curse", "pass")) nextResponse(s, "curse");
   else if (
     traitWindow(phase) &&
     card?.type === "Curse" &&
@@ -656,7 +726,7 @@ export function moveExpanded(s, a) {
       s.fx = "hex";
       note(s, who(p) + " cast a hex.");
     }
-    nextResponse(s, "reaction");
+    if (a === "pass" || !plays(s).length) nextResponse(s, "reaction");
   } else if (
     phase === "combat" &&
     /^ask:[0-5]$/.test(a) &&
@@ -673,6 +743,7 @@ export function moveExpanded(s, a) {
     if (a === "accept") s.helper = p;
     s.respond = null;
     s.phase = "combat";
+    if (a === "accept") reactions(s);
     note(
       s,
       who(p) + (a === "accept" ? " joined for the treasure." : " declined."),
@@ -687,7 +758,7 @@ export function moveExpanded(s, a) {
   } else if (is("end", "end")) {
     s.owner = (s.owner + 1) % s.n;
     if (s.owner === 0 && ++s.round % 3 === 0)
-      s.party.forEach((u) => (u.hexes = 1));
+      s.party.forEach((u) => (u.hexes = Math.max(1, u.hexes)));
     reset(s);
     s.message = "A sealed door awaits.";
   } else {
@@ -737,10 +808,13 @@ export function botExpanded(s) {
   }
   if (s.phase === "peace" || s.phase === "returnLoot") return "take";
   if (s.phase === "die") return "card:42:6";
-  if (s.phase === "reaction")
+  if (s.phase === "reaction") {
+    if (s.helper === p)
+      return opts.find((o) => o.action.endsWith(":hero"))?.action || "pass";
     return mayHex(s, p)
       ? "hex"
       : opts.find((o) => o.action.endsWith(":foe"))?.action || "pass";
+  }
   if (s.phase === "request")
     return s.party[s.t].level < s.max - 1 ? "accept" : "decline";
   if (s.phase === "combat") {
