@@ -59,7 +59,13 @@ export function home() {
  <p class="tag">${tag}</p>
  <div class="row"><button class="btn primary" data-a="play${key === "city" ? "" : ":" + key}">${icon("play")}Play now</button><button class="btn" data-a="help${key === "city" ? "" : ":" + key}">${icon("help")}How to play</button></div></section>`;
   return (
-    '<div class="shelf">' +
+    `<div class="pickGame">
+      <h2>Pick a game</h2>
+      <label>${icon("people")}<select id="seats" aria-label="Filter by player count">
+        <option value="">All group sizes</option>
+        ${Array.from({ length: 9 }, (_, i) => `<option value="${i + 2}">${i + 2} players</option>`).join("")}
+      </select></label>
+    </div><div class="shelf">` +
     card(
       "city",
       "City <span>Tycoon</span>",
