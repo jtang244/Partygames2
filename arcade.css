@@ -1,0 +1,48 @@
+/* Boardly game shelf. The room and board retain their own palettes. */
+:root{--focus:#db3269}
+body:has(.shelf){background-color:#fff3c9;background-image:radial-gradient(#eeb97570 1.2px,transparent 1.4px);background-size:13px 13px}
+body:has(.shelf) header{background:#fffdf4;border-bottom:3px solid #17294c}
+body:has(.shelf) .bar,.pickGame,.shelf{width:min(1300px,92%)}
+body:has(.shelf) .bar .help{background:#344ccb;border:2px solid #17294c;box-shadow:0 3px #17294c}
+.pickGame{display:flex;align-items:center;justify-content:space-between;margin:clamp(18px,3.5vh,46px) auto 0;gap:10px;color:#17294c}
+.pickGame h2{font:clamp(32px,4vw,56px)/1.1 Fun,sans-serif;letter-spacing:-.03em}
+.pickGame h2:after{content:"";display:inline-block;width:.8em;height:.8em;vertical-align:top;margin-left:.16em;background:#f74b54;clip-path:polygon(45% 0,61% 32%,98% 40%,65% 57%,56% 99%,40% 63%,0 55%,33% 39%)}
+.pickGame label{display:flex;align-items:center;padding:0 14px;gap:6px;background:white;border:2px solid #17294c;box-shadow:0 3px #17294c;border-radius:14px}
+.pickGame select{font:17px Fun,sans-serif;height:44px;cursor:pointer;background:transparent}
+.pickGame svg{width:22px}
+.shelf{padding-top:24px;gap:24px}
+.shelf .boxArt{border-radius:22px;border:4px solid #17294c;box-shadow:5px 7px #17294c;padding-block:clamp(26px,4vh,48px)}
+.shelf .boxArt[hidden]{display:none}
+.shelf .boxArt .row{background:#fffdf5;border-top:3px solid #17294c;position:absolute;inset:auto 0 0;width:auto;justify-content:space-between;padding:15px 12px 20px}
+.shelf .boxArt{padding-bottom:110px}
+.shelf .tag{margin-bottom:0}
+.shelf .boxArt button{border-radius:12px;border:2px solid #17294c;box-shadow:0 4px #17294c;min-height:44px}
+.shelf .boxArt button:not(.primary){color:#17294c;background:white}
+.shelf .boxArt.city .primary{background:#d52b41}
+.shelf .boxArt.watch .primary{background:#6b3794;color:#fff}
+.shelf .boxArt .specs{font-weight:700}
+.shelf .boxArt.city .specs{color:#13274a}
+body:has(.shelf) dialog{border:3px solid #17294c;box-shadow:6px 8px #17294c;border-radius:22px}
+body:has(.shelf) dialog::backdrop{background:#121c45a1}
+@media(min-width:781px) and (max-width:1110px){
+ .shelf{width:96%;gap:13px}
+ .shelf .boxArt button{font-size:15px;gap:4px}
+ .shelf .boxArt .row{gap:7px;padding-inline:6px}
+ .shelf .boxArt .logo{font-size:39px}
+}
+@media(max-width:780px){
+ .pickGame,.shelf{max-width:500px;width:92%}
+ .pickGame h2{font-size:clamp(23px,6vw,29px)}
+ .pickGame label{padding:0 6px}
+ .pickGame select{font-size:15px}
+ .pickGame svg,.pickGame h2:after{display:none}
+ .shelf{gap:22px;padding:18px 0 36px}
+ .shelf .boxArt{padding:14px 5px 78px;box-shadow:3px 5px #17294c;border-width:3px}
+ .shelf .boxArt .row{padding:9px 9px 13px;gap:8px}
+ .shelf .boxArt button{font-size:clamp(14px,4.2vw,18px);gap:4px}
+ .shelf .boxArt .logo{font-size:clamp(36px,10.6vw,51px)}
+}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}

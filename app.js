@@ -14,7 +14,7 @@ import { catalog } from "./catalog.js?v=14";
 import * as loot from "./loot.js?v=14";
 import { dungeon, instructions } from "./dungeon.js?v=14";
 import { pieceNames, walkTime, throwTime } from "./motion.js?v=3";
-import { home, sky, icon } from "./home.js?v=12";
+import { home, sky, icon } from "./home.js?v=13";
 import {
   start,
   move as cityMove,
@@ -125,6 +125,13 @@ function bar() {
 function library() {
   bar();
   main.innerHTML = home();
+  const seats = main.querySelector("#seats");
+  seats.onchange = () => {
+    const count = Number(seats.value);
+    for (const box of main.querySelectorAll(".boxArt")) {
+      box.hidden = count > 0 && (box.classList.contains("watch") ? count < 5 : count > 6);
+    }
+  };
 }
 function play() {
   pop(
